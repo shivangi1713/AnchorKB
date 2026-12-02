@@ -1,0 +1,45 @@
+name: anchorkb
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg17-bookworm@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_DB: ${ANCHORKB_DB_NAME:?set ANCHORKB_DB_NAME in .env}
+      POSTGRES_USER: ${ANCHORKB_DB_BOOTSTRAP_USER:?set ANCHORKB_DB_BOOTSTRAP_USER in .env}
+      POSTGRES_PASSWORD: ${ANCHORKB_DB_BOOTSTRAP_PASSWORD:?generate .env with scripts/db/New-DatabaseEnv.ps1}
+      POSTGRES_INITDB_ARGS: --auth-local=scram-sha-256 --auth-host=scram-sha-256
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+      ANCHORKB_DB_MIGRATION_USER: ${ANCHORKB_DB_MIGRATION_USER:?set ANCHORKB_DB_MIGRATION_USER in .env}
+      ANCHORKB_DB_MIGRATION_PASSWORD: ${ANCHORKB_DB_MIGRATION_PASSWORD:?generate .env with scripts/db/New-DatabaseEnv.ps1}
+      ANCHORKB_DB_RUNTIME_USER: ${ANCHORKB_DB_RUNTIME_USER:?set ANCHORKB_DB_RUNTIME_USER in .env}
+      ANCHORKB_DB_RUNTIME_PASSWORD: ${ANCHORKB_DB_RUNTIME_PASSWORD:?generate .env with scripts/db/New-DatabaseEnv.ps1}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./scripts/db/10-initialize.sh:/docker-entrypoint-initdb.d/10-initialize.sh:ro
+      - ./scripts/db/smoke.sh:/opt/anchorkb/smoke.sh:ro
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - max_connections=30
+    cpus: 1.0
+    mem_limit: 512m
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          test "$$(PGPASSWORD="$$ANCHORKB_DB_RUNTIME_PASSWORD" psql
+          -X -w -h 127.0.0.1 -U "$$ANCHORKB_DB_RUNTIME_USER" -d "$$POSTGRES_DB" -Atqc
+          "SELECT 1 FROM pg_extension WHERE extname = 'vector'")" = 1
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 20s
+
+volumes:
+  postgres-data:

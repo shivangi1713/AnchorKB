@@ -27,4 +27,37 @@ Before initialization, Codex verified that the eight then-proposed stage targets
 | Codex | Credential-pattern and personal-email scan of candidate text, extracted PDF text, and PDF metadata | No live credentials or personal email addresses found. The document examples use synthetic values. The PDF's 42 pages were scanned and it has zero embedded attachments. The scan used no external service. |
 | Codex | `git diff --no-index --check` for text candidates | Newly written content passes the whitespace check. The two original Markdown hard breaks in `AGENTS.md` remain visible to Git's whitespace checker. |
 
-The owner still needs to review the staged diff and make the first commit. Root commit verification, database startup, extension verification, migrations, and application tests are pending. No remote operation took place.
+The staged review and root commit were outstanding at this checkpoint.
+
+## P1.1 completion verification
+
+| Executed by | Check | Outcome |
+| --- | --- | --- |
+| Project owner | First commit and GitHub push | Reported `1cdd235`, `chore: initialize project repository`, pushed to `origin/main`, and removal of `-Path`. |
+| Codex | `git log -1`, `git ls-tree`, `git status`, `git rev-list --left-right --count HEAD...@{u}`, `git ls-remote --exit-code origin refs/heads/main` | Confirmed that root commit `1cdd235e7a7b95469aff1d8579a0cf0679e745ac` contained the nine reviewed paths and matched both the tracked and live remote ref. The working tree was clean at intake, ahead/behind counts were `0 0`, and `-Path` was absent. |
+
+## P1.2 PostgreSQL and pgvector preflight
+
+| Executed by | Check | Outcome |
+| --- | --- | --- |
+| Codex | `docker version`, `docker compose version`, `docker ps -a`, `netstat`, and `netsh` IPv4 port exclusions | Docker Engine 29.10.1, Linux/amd64, and Compose 5.8.1. No project container was present. Port 5432 had no listener or IPv4 exclusion, and native PostgreSQL was listening on 5433. |
+| Codex | `docker buildx imagetools inspect` on tag and Linux/amd64 manifest | Tag `0.8.7-pg17-bookworm` resolved to OCI index `sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd`. The amd64 image config reported PostgreSQL package `17.12-1.pgdg12+1` and PGDATA `/var/lib/postgresql/data`. This was registry metadata, with live server and extension versions still to verify. |
+| Codex | `docker compose --env-file .env.example config --quiet` and inspection of the resolved service with synthetic process-only environment values | Passed. Only `db` is configured, bound to `127.0.0.1:5432`, with one named data volume, read-only script mounts, the expected image pin, 1 CPU and 512 MiB. The health command retains container-side variable interpolation. |
+| Codex | POSIX shell syntax, PowerShell AST parse, smoke token validation, Git attributes and ignore rules, whitespace and local link checks | Passed. Invalid smoke token rejected before connecting. The scripts and Compose use LF. `.env` and `.env.local` are ignored, `.env.example` remains stageable with three empty password values, and no actual `.env` was present at preflight. |
+
+## 2026-12-02 — P1.2 live PostgreSQL verification
+
+| Executed by | Check | Actual outcome |
+| --- | --- | --- |
+| Project owner | DNS and Docker Hub TCP 443 checks, image pull and initial Compose startup | Reported successful connectivity, pinned image pull, creation of `anchorkb_default`, `anchorkb_postgres-data` and `anchorkb-db-1`, and a healthy service on `127.0.0.1:5432`. |
+| Codex | `docker compose ps db`, `docker compose config --quiet`, `docker compose config --services`, filtered `docker inspect` and `docker image inspect` | `db` was the only service. The healthy running Linux/amd64 container used the configured pin `sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd` and mounted `anchorkb_postgres-data` at `/var/lib/postgresql/data`. Docker and Windows both showed only `127.0.0.1:5432` for AnchorKB. |
+| Codex | Windows `psql.exe -X -w -h 127.0.0.1 -p 5432`, SQL server and extension settings, password-free probe | The runtime role connected to `anchorkb` and queried PostgreSQL `17.12 (Debian 17.12-1.pgdg12+1)` and installed `vector` `0.8.7`. The same client was rejected when no password was supplied. Local secrets were supplied through the process environment and omitted from output. |
+| Codex | Three authenticated TCP sessions and SQL privilege catalog checks on the fixture | Bootstrap owned the database and extension. All three logins had SCRAM verifiers and the host rules used SCRAM. The restricted migrator created and owned the synthetic table with schema-level write access. The runtime received table CRUD and identity-sequence `USAGE` through default grants and lacked elevated role membership, schema creation, temporary tables, and `TRUNCATE`. |
+| Codex | `docker compose exec -T db sh /opt/anchorkb/smoke.sh prepare` and `verify` with the same synthetic marker | Migrator DDL and runtime insert, read, update and delete passed. Three vectors returned ordered cosine distances of `0`, `1` and `2`. The `cat` query matched two documents through English stemming, excluded the unrelated document, and returned `ts_rank_cd` scores `0.2` and `0.1` in the expected order. |
+| Codex | `docker compose restart --no-deps db`, filtered container inspection, then smoke `verify` | The PostgreSQL start time advanced from `16:54:45.939298 UTC` to `17:14:26.205779 UTC`. The same container and volume mount returned to `healthy`. All three synthetic rows and their marker survived. |
+| Codex | `Get-CimInstance Win32_Service`, `Get-NetTCPConnection` and `pg_isready.exe -h 127.0.0.1 -p 5433` before and after restart | Native PostgreSQL remained running and accepting connections on `5433`. Its service PID `5528` and listener PID `6988` were unchanged during the AnchorKB restart. |
+| Codex | Filtered Docker resource inspection, `docker stats --no-stream`, and authenticated PostgreSQL settings | Docker enforced 1 CPU and 512 MiB RAM. The post-restart idle sample was 0.02% CPU and 16.84 MiB RAM. The container was healthy and `OOMKilled` was `false`. PostgreSQL reported `shared_buffers=64MB`, `maintenance_work_mem=32MB` and `max_connections=30`. |
+| Codex | Smoke `cleanup` with the same marker and final health inspection | The synthetic table was dropped and a catalog lookup confirmed it was absent. The project database remained healthy. |
+| Codex | `git check-ignore`, `git ls-files`, `git log`, `git check-attr` and local candidate-file secret scan | The actual `.env` and representative secret paths were ignored. The index and current Git history contained no local credential files. `.env.example` stayed stageable with empty password fields. No active database password matched any checkpoint candidate. Compose and both mounted shell scripts used LF. |
+
+The local acceptance checks passed. The Git review, commit, push and pull request are pending.
