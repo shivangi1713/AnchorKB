@@ -1,0 +1,10 @@
+# AnchorKB changelog
+
+## Unreleased
+
+- P1.2 added a local PostgreSQL 17 and pgvector 0.8.7 service with a pinned image, loopback access, persistent storage and separate migration and runtime logins. [Local database runbook](LOCAL_DATABASE.md)
+- Verified authenticated access, role permissions, vector distances, ranked full-text search and persistence across a restart on Windows. [Verification evidence](TEST_REPORT.md)
+
+## Repository baseline — 2026-12-02
+
+- P1.1 established the repository and tracked the approved zero-cost architecture, original blueprint and project records at `1cdd235`.

@@ -6,7 +6,7 @@ The project owner approved this architecture and its specification amendments on
 
 Run PostgreSQL 17 and pgvector as the only initial Compose service. Run the React/Vite/TypeScript/Tailwind frontend, FastAPI backend, single PostgreSQL-backed worker and inference natively on Windows. SQLAlchemy and Alembic manage persistence and migrations. Use Pytest, Vitest and Playwright where applicable, with Git and GitHub for version control. This topology limits container overhead on the 8 GB development machine. PostgreSQL in Docker provides a reproducible pgvector and full-text search environment for development and tests. Docker Desktop's personal and education use terms fit the stated portfolio use. [Docker Desktop license](https://docs.docker.com/subscription-billing/desktop-license), [pgvector upstream](https://github.com/pgvector/pgvector#docker)
 
-The inspected native PostgreSQL service listens on `5433`. Use `127.0.0.1:5432` for the AnchorKB container's host binding once P1.2 verifies startup. Keep project database data in its own named volume. Docker Desktop's data disk is on `D:`. Use scoped PostgreSQL FTS, CPU all-MiniLM-L6-v2 embeddings, Reciprocal Rank Fusion, and portfolio MiniLM cross-encoder reranking.
+The inspected native PostgreSQL service listens on `5433`. P1.2 verified `127.0.0.1:5432` as AnchorKB’s only host binding. Keep project database data in its own named volume. Docker Desktop's data disk is on `D:`. Use scoped PostgreSQL FTS, CPU all-MiniLM-L6-v2 embeddings, Reciprocal Rank Fusion, and portfolio MiniLM cross-encoder reranking.
 
 ## ADR-002 — Local generation and zero additional service cost
 
@@ -24,3 +24,9 @@ Use a loopback-only Ollama adapter with cloud features disabled. Start benchmark
 | R18, §17, §22 and deployment diagram | Use local hosting as the required layout and retain portfolio HTTPS via a local certificate, private database access, encrypted backup and restore, deployment smoke checks and CI. Verify GitHub Actions stays within included usage with spending blocked before hosted CI is enabled. Treat public hosting as separately approved and optional. [Caddy HTTPS](https://caddyserver.com/docs/automatic-https#local-https), [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions) |
 
 The [authoritative blueprint](MASTER_BLUEPRINT.md) records these approved changes and their requirement, test and task references. The original PDF supplies the incorporated baseline.
+
+## ADR-003 — Pinned local PostgreSQL image and role separation
+
+Use pgvector's PostgreSQL 17 Bookworm image with extension version `0.8.7`. Pin the published OCI index digest in Compose so local startup and future Linux checks resolve the same image. Bind only `127.0.0.1:5432` and use a Compose-managed named data volume. The running native PostgreSQL instance on port `5433` is separate. Cap the container at 1 CPU and 512 MiB RAM for the 8 GB development machine. [pgvector Docker tags](https://github.com/pgvector/pgvector#docker)
+
+The official PostgreSQL entrypoint runs one transaction on first initialization to install `vector` and grant scoped access to separate migration and runtime logins. Credentials are generated to the ignored `.env` and are required at startup. The runtime health probe checks authenticated access over TCP and extension availability. Verify privileges and persistence using a uniquely named synthetic fixture in the single project database. Application-level tests will have a dedicated database. Live verification confirmed authenticated access, restricted grants, persistence and continued availability of native PostgreSQL on port `5433`. [Local database runbook](LOCAL_DATABASE.md) · [Verification evidence](TEST_REPORT.md)
