@@ -157,3 +157,23 @@ The local CI command is `python scripts/verify.py` using the project virtual env
 | Codex | Final branch synchronization check using `git branch -vv`, `git for-each-ref` and `git ls-remote --heads origin` | Local, tracking and live GitHub branch hashes matched for `main` at `86b4206`, `feat/postgres-pgvector` at `1eceddd`, `feat/native-tooling-health` at `3bc5a60`, `feat/initial-alembic-migration` at `6627225`, and `feat/frontend-scaffold-ci` at `af2d9ff`. No old `codex/` branch or remote-tracking ref remained. The only working-tree changes were the five unstaged closeout documents. |
 
 The first hosted run succeeded on its first attempt in 1 minute 8 seconds. P1.5 and Phase 1 are complete. Hosted verification covers the Linux regression suite and production build. The browser checks were performed on Windows. [Hosted run #1](https://github.com/shivangi1713/AnchorKB/actions/runs/47090212861)
+
+## P2.1 preflight
+
+| Executed by | Check | Actual outcome |
+| --- | --- | --- |
+| Codex | Local Git, remote refs and GitHub PR #5 metadata | The working tree was clean at intake. Local `main`, `origin/main` and GitHub matched at `d4e539e667cf7583c466d7afb86f31610b35d627`. The merged PR and implementation commit `94cb026aabec4e09492257912e71955a759e8798` contained the five expected documentation files. |
+| Codex | Read-only live database and SQLAlchemy catalog inspection | Docker PostgreSQL 17.12 on port 5432 had pgvector 0.8.7 and revision `001_initial`. The users table has a unique lowercase email and password hash. The sessions table has a digest primary key, CSRF digest, user FK with cascade, and expiry index. Runtime can insert users and delete sessions and lacks public-schema creation privilege. The existing schema supports P2.1. |
+| Codex | Project `.venv` Ruff lint and format check, `python export_openapi.py --check`, and `pytest -q -ra --tb=short` | Ruff and OpenAPI snapshot check passed. All 16 baseline backend tests passed in 14.97 seconds before authentication implementation. |
+
+## P2.1 authentication and session acceptance
+
+| Executed by | Check | Actual outcome |
+| --- | --- | --- |
+| Codex | Read-only Git intake | Confirmed `feat/auth-sessions` at `d4e539e`, with exactly the two preflight documents unstaged and an empty index. |
+| Codex | Python 3.11 lock compilation and project environment install with `--require-hashes --only-binary=:all:` | Installed Argon2-cffi 25.1.0, email-validator 2.4.0 and their hash-pinned dependencies. `pip check` passed. |
+| Codex | Argon2id benchmark using the installed implementation on the i3-1115G4 | At 32 MiB, three iterations, one lane, nine hashes had a 268.8 ms median, range 242.0–423.0 ms. Nine verifies had a 253.7 ms median, range 239.4–298.1 ms. Ten operations across five two-thread verification pairs had a 281.3 ms median, range 268.9–305.9 ms. The API caps hashing at two concurrent operations, corresponding to 64 MiB of Argon2 working memory at the selected setting. |
+| Codex | Native loopback Uvicorn with an isolated migrated database and synthetic credentials | Observed ready 200, registration 201, login and authenticated user 200, missing CSRF 403, logout 204 and revoked-cookie replay 401. The test scanned response bodies and captured server logs without printing credentials. The log scan found no password, cookie token, raw CSRF token, CSRF key or database password. The disposable database was removed. |
+| Codex | OpenAPI and Git preflight | Confirmed E01–E04 operation IDs, cookie security declarations and empty logout 204 in the generated snapshot. No migration or frontend source changed. Git ignores the local environment and the candidate credential scan passed. |
+| Codex | Final project `.venv` Ruff lint and formatting, `python export_openapi.py --check`, and `pytest -q -ra --tb=short` | Ruff and snapshot verification passed. **41 tests passed** in 91.40 seconds, including 25 auth cases and all 16 baseline backend cases. Tests covered boundary inputs, concurrent duplicate registration, credential and digest storage, login, expiration, revocation, key rotation, CSRF, cookie policy, both rate limits, sanitized failures, and protected routes. |
+| Codex | Shared local CI frontend steps and final read-only database inspection | Locked npm install, ESLint, TypeScript, four Vitest tests and production build passed. Development remained at `001_initial` with zero users or sessions and its existing volume healthy. No disposable databases remained. |

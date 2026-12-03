@@ -1,7 +1,8 @@
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,6 +24,41 @@ class DatabaseSettings(BaseSettings):
 class Settings(DatabaseSettings):
     api_environment: Literal["development", "production"] = "development"
     db_runtime_password: SecretStr = Field(min_length=1)
+    csrf_secret: SecretStr | None = Field(default=None, min_length=64, max_length=64)
+    public_origin: str = "http://localhost:5173"
+    registration_enabled: bool | None = None
+
+    @model_validator(mode="after")
+    def validate_auth_settings(self) -> "Settings":
+        if self.csrf_secret is None:
+            return self
+
+        key = self.csrf_secret.get_secret_value()
+        if any(character not in "0123456789abcdefABCDEF" for character in key):
+            raise ValueError("CSRF secret must be a 32-byte hexadecimal value")
+        if key.lower() == self.db_runtime_password.get_secret_value().lower():
+            raise ValueError("CSRF secret must be independent of the database password")
+
+        origin = urlsplit(self.public_origin)
+        canonical = f"{origin.scheme}://{origin.netloc}"
+        valid_port = origin.port is None or origin.port > 0
+        local_http = (
+            self.api_environment == "development"
+            and origin.scheme == "http"
+            and origin.hostname in {"localhost", "127.0.0.1", "::1"}
+        )
+        if (
+            self.public_origin != canonical
+            or not valid_port
+            or origin.hostname is None
+            or origin.username is not None
+            or origin.password is not None
+            or not (origin.scheme == "https" or local_http)
+        ):
+            raise ValueError(
+                "Public origin must be HTTPS or loopback HTTP in development"
+            )
+        return self
 
 
 class MigrationSettings(DatabaseSettings):

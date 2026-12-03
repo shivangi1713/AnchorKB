@@ -54,3 +54,11 @@ Use same-origin health requests through the Vite loopback proxy. Derive database
 Run the same backend and frontend checks locally and in the Actions workflow. The repository is public. Limit hosted CI to a manually dispatched job on the standard runner with a public-visibility check and read-only checkout access. Generate disposable credentials on the runner and omit caches and artifacts. Use local checks if the repository becomes private or hosted eligibility is unclear. [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
 
 The first manual run on the merged `main` commit `86b4206` passed on the standard Ubuntu 24.04 runner. GitHub reported zero uploaded artifacts and zero repository Actions caches at verification. Keep the public-repository condition and recheck eligibility before any future dispatch after a visibility or plan change. [Hosted run #1](https://github.com/shivangi1713/AnchorKB/actions/runs/47090212861)
+
+## ADR-007 — Local authentication, sessions and abuse controls
+
+Implement E01–E04 using the existing users and sessions tables. Use Argon2id with 32 MiB, three iterations and one lane. Limit concurrent hashing to two operations per native API process. Normalize validated email addresses locally without DNS deliverability checks. Use the database unique constraint for concurrent duplicate registrations.
+
+Use the host-only `anchorkb_session` cookie and store only token and CSRF digests. Give each successful login a new random token, revoke any replaced browser session, enforce an absolute 24-hour expiry, and prune expired rows daily while the service is active. Derive CSRF from an independent local key and require the configured Origin for auth writes. A new key invalidates sessions derived with the old key. Unconfigured auth returns 503. HTTPS requires the Secure cookie, and production registration defaults to disabled.
+
+Use an in-memory, synchronized sliding window for the single API process. Share five requests per minute per client IP across register and login and apply 60 requests per minute per authenticated user. This limit resets with the process and uses the direct client IP in the native profile. Keep forwarded headers disabled unless a deployed proxy is explicitly trusted. [Backend runbook](LOCAL_BACKEND.md)

@@ -26,6 +26,8 @@ All API paths below are relative to `/api/v1`, and `W` means `/workspaces/{works
 
 ### P2.1 — Registration and sessions
 
+Verified locally on `feat/auth-sessions`. The native authentication smoke used a disposable PostgreSQL database and the full backend regression suite passed. The Git checkpoint is pending. [Backend runbook](LOCAL_BACKEND.md#enable-local-authentication) · [Test report](TEST_REPORT.md)
+
 - **Scope and prerequisites.** TSK03, R01, P0, 8–12 h. Start after the closeout merge and explicit approval. Extend the API factory, security settings, auth service and router, backend tests, and OpenAPI snapshot. Reuse the SQLAlchemy engine and error handlers.
 - **Database.** Use `users` for unique normalized email and Argon2id hashes, and `sessions` for the token digest, CSRF digest and expiration. Reuse the session expiry index. Register with a conflict-safe insert and revoke the current session on logout.
 - **API.** E01 `POST /auth/register` accepts email and password, returns 201 `UserPublic` and returns 409 for a duplicate normalized email. E02 `POST /auth/login` takes the same fields and returns 200 `AuthResult` and a session cookie, or a generic 401. E03 `GET /auth/me` returns 200 `AuthResult`. E04 `POST /auth/logout` returns 204 and clears the cookie. `UserPublic` exposes only ID, email and creation time. `AuthResult` contains the public user and CSRF token.

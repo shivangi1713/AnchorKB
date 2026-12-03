@@ -34,4 +34,4 @@ On 2026-12-02 the project owner approved the local generation, zero-cost, Window
 
 ## Resume point
 
-The Phase 1 closeout is ready for a documentation PR on `docs/phase-1-closeout`. All five local branches track their matching GitHub branches. Start P2.1 only after the closeout merges and the project owner explicitly approves P2.1. [Phase 2 plan](IMPLEMENTATION_PLAN.md#phase-2--authentication-and-workspace-management)
+Phase 1 documentation closeout merged through PR #5 at `d4e539e`. P2.1 is verified locally on `feat/auth-sessions`. Ruff, the OpenAPI snapshot, 41 backend tests, and the native HTTP authentication smoke passed. Development remains at revision `001_initial`. The P2.1 Git checkpoint is pending. After reviewing and staging only its listed files, commit with `feat(auth): add registration and database-backed sessions`. P2.2 requires the confirmed checkpoint and explicit project owner approval. [Phase 2 plan](IMPLEMENTATION_PLAN.md#phase-2--authentication-and-workspace-management)
