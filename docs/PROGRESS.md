@@ -18,7 +18,9 @@ P1.3 — Verified and merged. PR #2 merged implementation commit `3bc5a60` into 
 
 P1.4 — Verified and complete. PR #3 merged implementation commit `6627225` into `main` as `a7b321f`. The implementation commit changed 23 files. At intake, local `main`, `origin/main`, and GitHub agreed and the working tree was clean. The 16 passing tests include the disposable Alembic migration lifecycle and schema integrity checks. [Verification evidence](TEST_REPORT.md)
 
-P1.5 — Verified locally on `feat/frontend-scaffold-ci`. The approved development upgrade reached revision `001_initial` with 14 application tables, 72 constraints, 13 specified indexes and restricted runtime grants. Native and clean-source checks passed with 16 backend and four frontend tests, and browser checks verified the Vite proxy and dashboard. The manual, public-only GitHub workflow was reviewed locally. Its first hosted run remains pending. [Verification evidence](TEST_REPORT.md)
+P1.5 — Verified and complete. PR #4 merged implementation `af2d9ff` into `main` as `86b4206`. Windows, clean-source and hosted Ubuntu checks passed with 16 backend and four frontend tests. The dashboard and Vite proxy passed browser checks. The development database is at revision `001_initial` with 14 application tables, 72 constraints, 13 specified indexes and restricted runtime grants. [Verification evidence](TEST_REPORT.md) · [Hosted run #1](https://github.com/shivangi1713/AnchorKB/actions/runs/47090212861)
+
+Phase 1 is complete. The repository, Windows-native tooling, PostgreSQL and pgvector schema, frontend health dashboard, clean-source setup and hosted CI have verified evidence.
 
 ## Evidence recorded on 2026-11-30
 
@@ -32,4 +34,4 @@ On 2026-12-02 the project owner approved the local generation, zero-cost, Window
 
 ## Resume point
 
-Review the 25 P1.5 commit candidates on `feat/frontend-scaffold-ci`, then commit with `feat(frontend): add health dashboard and CI checks`. Confirm the commit before approving a push and opening a pull request. Verify the first hosted run only after merge and separate approval. P2 requires the confirmed P1.5 checkpoint and project owner approval.
+The Phase 1 closeout is ready for a documentation PR on `docs/phase-1-closeout`. All five local branches track their matching GitHub branches. Start P2.1 only after the closeout merges and the project owner explicitly approves P2.1. [Phase 2 plan](IMPLEMENTATION_PLAN.md#phase-2--authentication-and-workspace-management)
