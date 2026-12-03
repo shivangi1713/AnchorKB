@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- P1.4 adds the initial Alembic revision and 14-table SQLAlchemy schema, with workspace-scoped references, 384-dimensional vectors and a generated English full-text index. [Schema migration runbook](LOCAL_MIGRATIONS.md)
+
+## Native API foundation — 2026-12-03
+
 - P1.3 adds a native FastAPI foundation with a restricted PostgreSQL connection, liveness and readiness contracts, and development Swagger UI. [Native backend runbook](LOCAL_BACKEND.md)
 
 ## Database foundation — 2026-12-03

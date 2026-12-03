@@ -14,7 +14,9 @@ P1.1 — Verified. The working tree was clean at intake. Root commit `1cdd235e7a
 
 P1.2 — Verified and merged. Database implementation `1eceddd` reached `main` through PR #1, merge `7d5b379`. Local and remote `main` matched and the working tree was clean at intake. AnchorKB PostgreSQL 17.12 with pgvector 0.8.7 still reports healthy at `127.0.0.1:5432`. [Verification evidence](TEST_REPORT.md)
 
-P1.3 — Verified on Windows in the project `.venv` on D:. Ruff lint and formatting passed, and all ten Pytest tests passed. Native Uvicorn served both health probes and Swagger UI. The restricted runtime login passed the live pgvector probe, and a separate API instance configured with an unreachable port returned readiness 503 while remaining live. Node 24.23.0 meets the Vite 7 requirement. The npm launcher uses the compatible user-scoped npm 11.1.0, and P1.5 will select the npm version used for the frontend lockfile. [Verification evidence](TEST_REPORT.md)
+P1.3 — Verified and merged. PR #2 merged implementation commit `3bc5a60` into `main` as `32d6734`. At intake, local and remote `main` matched and the working tree was clean. The Windows virtual environment passed Ruff, all ten Pytest tests, the live database and failure-path probes, and Swagger verification. Node 24.23.0 meets the Vite 7 requirement. P1.5 will select the npm invocation for the frontend lockfile. [Verification evidence](TEST_REPORT.md)
+
+P1.4 — Verified locally. Alembic revision `001_initial` implements all 14 blueprint §8 tables. Ruff and all 16 tests passed in the project virtual environment. Disposable tests verified the migration lifecycle, model parity, scoped relationships, constraints, migration and runtime grants, pgvector and generated FTS. The temporary databases were removed. The development database still reports pgvector 0.8.7 and zero application tables. [Verification evidence](TEST_REPORT.md)
 
 ## Evidence recorded on 2026-11-30
 
@@ -28,4 +30,4 @@ On 2026-12-02 the project owner approved the local generation, zero-cost, Window
 
 ## Resume point
 
-P1.3 Git checkpoint is pending on `codex/native-tooling-health`, based on `main` at `7d5b379`. The project owner should review and stage only the 22 checkpoint paths and commit with `feat(api): add native FastAPI health contracts`. Confirm the commit before approving a push and pull request. P1.4 requires the confirmed P1.3 Git checkpoint and project owner approval.
+P1.4 Git checkpoint is pending on `codex/initial-alembic-migration`, based on `32d6734`. Stage and review only the checkpoint paths before committing `feat(db): add initial Alembic schema`. Confirm the commit before approving the push and opening a pull request. P1.5 requires the confirmed checkpoint and project owner approval.

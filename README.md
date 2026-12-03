@@ -11,3 +11,5 @@ The development profile runs PostgreSQL 17 with pgvector in Docker Compose. The 
 The [local database runbook](docs/LOCAL_DATABASE.md) covers credential generation, database startup, smoke verification, restart and shutdown.
 
 The [native backend runbook](docs/LOCAL_BACKEND.md) covers the Python environment, startup, health probes, Swagger UI and tests.
+
+The [schema migration runbook](docs/LOCAL_MIGRATIONS.md) covers Alembic setup, initial upgrade, disposable testing and recovery.
