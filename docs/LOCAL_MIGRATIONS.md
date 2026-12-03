@@ -41,6 +41,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Schema upgrade failed' }
 
 Expect `Running upgrade  -> 001_initial`, followed by `001_initial (head)` and `No new upgrade operations detected.`. A second upgrade leaves the schema and data in place.
 
+The current AnchorKB development database reached `001_initial` with owner approval during P1.5. On that database, use `alembic current` to verify the installed revision. The upgrade block is also used when setting up a fresh local database.
+
 ## Recovery and troubleshooting
 
 PostgreSQL runs the initial DDL in a transaction. If the upgrade fails, run `alembic current` using the command above to inspect the recorded revision. Fix the cause and retry `upgrade head` if the migration is still pending. Use a backup or a reviewed forward migration to recover a database with data. The initial downgrade drops the application tables and requires both a disposable database name and the test bootstrap marker. The Pytest command exercises that path.

@@ -16,7 +16,9 @@ P1.2 — Verified and merged. Database implementation `1eceddd` reached `main` t
 
 P1.3 — Verified and merged. PR #2 merged implementation commit `3bc5a60` into `main` as `32d6734`. At intake, local and remote `main` matched and the working tree was clean. The Windows virtual environment passed Ruff, all ten Pytest tests, the live database and failure-path probes, and Swagger verification. Node 24.23.0 meets the Vite 7 requirement. P1.5 will select the npm invocation for the frontend lockfile. [Verification evidence](TEST_REPORT.md)
 
-P1.4 — Verified locally. Alembic revision `001_initial` implements all 14 blueprint §8 tables. Ruff and all 16 tests passed in the project virtual environment. Disposable tests verified the migration lifecycle, model parity, scoped relationships, constraints, migration and runtime grants, pgvector and generated FTS. The temporary databases were removed. The development database still reports pgvector 0.8.7 and zero application tables. [Verification evidence](TEST_REPORT.md)
+P1.4 — Verified and complete. PR #3 merged implementation commit `6627225` into `main` as `a7b321f`. The implementation commit changed 23 files. At intake, local `main`, `origin/main`, and GitHub agreed and the working tree was clean. The 16 passing tests include the disposable Alembic migration lifecycle and schema integrity checks. [Verification evidence](TEST_REPORT.md)
+
+P1.5 — Verified locally on `feat/frontend-scaffold-ci`. The approved development upgrade reached revision `001_initial` with 14 application tables, 72 constraints, 13 specified indexes and restricted runtime grants. Native and clean-source checks passed with 16 backend and four frontend tests, and browser checks verified the Vite proxy and dashboard. The manual, public-only GitHub workflow was reviewed locally. Its first hosted run remains pending. [Verification evidence](TEST_REPORT.md)
 
 ## Evidence recorded on 2026-11-30
 
@@ -30,4 +32,4 @@ On 2026-12-02 the project owner approved the local generation, zero-cost, Window
 
 ## Resume point
 
-P1.4 Git checkpoint is pending on `codex/initial-alembic-migration`, based on `32d6734`. Stage and review only the checkpoint paths before committing `feat(db): add initial Alembic schema`. Confirm the commit before approving the push and opening a pull request. P1.5 requires the confirmed checkpoint and project owner approval.
+Review the 25 P1.5 commit candidates on `feat/frontend-scaffold-ci`, then commit with `feat(frontend): add health dashboard and CI checks`. Confirm the commit before approving a push and opening a pull request. Verify the first hosted run only after merge and separate approval. P2 requires the confirmed P1.5 checkpoint and project owner approval.
