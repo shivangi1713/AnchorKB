@@ -1,0 +1,9 @@
+@import "tailwindcss" source(none);
+@source "./";
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid #1d4ed8;
+    outline-offset: 3px;
+  }
+}

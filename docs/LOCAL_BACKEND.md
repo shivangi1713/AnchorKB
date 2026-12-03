@@ -60,7 +60,7 @@ Get-Command node,npm.cmd -All
 & 'C:\Program Files\nodejs\node.exe' 'C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js' --version
 ```
 
-P1.5 will record the intended npm invocation before creating the frontend lockfile. P1.3 FastAPI commands use Python independently of npm.
+The frontend lockfile uses the bundled npm CLI. Use the exact commands in the [frontend runbook](LOCAL_FRONTEND.md). FastAPI commands use Python independently of npm.
 
 ## Troubleshoot
 

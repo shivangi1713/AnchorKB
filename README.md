@@ -13,3 +13,5 @@ The [local database runbook](docs/LOCAL_DATABASE.md) covers credential generatio
 The [native backend runbook](docs/LOCAL_BACKEND.md) covers the Python environment, startup, health probes, Swagger UI and tests.
 
 The [schema migration runbook](docs/LOCAL_MIGRATIONS.md) covers Alembic setup, initial upgrade, disposable testing and recovery.
+
+The [frontend and CI runbook](docs/LOCAL_FRONTEND.md) covers the health dashboard, locked npm installation, local checks and the hosted CI cost guard.

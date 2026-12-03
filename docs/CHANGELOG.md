@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- P1.5 adds a native React health dashboard, a same-origin Vite proxy, locked frontend dependencies and a shared local and GitHub CI entry point. [Frontend and CI runbook](LOCAL_FRONTEND.md)
+
+## Initial schema — 2026-12-03
+
 - P1.4 adds the initial Alembic revision and 14-table SQLAlchemy schema, with workspace-scoped references, 384-dimensional vectors and a generated English full-text index. [Schema migration runbook](LOCAL_MIGRATIONS.md)
 
 ## Native API foundation — 2026-12-03
