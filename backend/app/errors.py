@@ -1,4 +1,5 @@
 from http import HTTPStatus
+from uuid import UUID
 
 from fastapi import Request
 from fastapi.exceptions import RequestValidationError
@@ -10,6 +11,17 @@ from starlette.exceptions import HTTPException
 class InvalidField(BaseModel):
     field: str
     message: str
+
+
+class ErrorDetail(BaseModel):
+    code: str
+    message: str
+    fields: list[InvalidField] | None = None
+
+
+class ErrorResponse(BaseModel):
+    error: ErrorDetail
+    request_id: UUID
 
 
 def error_response(
@@ -41,8 +53,15 @@ async def http_error(request: Request, exc: HTTPException) -> JSONResponse:
         for name, value in (exc.headers or {}).items()
         if name.lower() in {"allow", "retry-after", "www-authenticate"}
     }
+    messages = {
+        HTTPStatus.UNAUTHORIZED: "Authentication required or invalid credentials.",
+    }
     return error_response(
-        request, status, status.name, status.phrase, headers=safe_headers
+        request,
+        status,
+        status.name,
+        messages.get(status, status.phrase),
+        headers=safe_headers,
     )
 
 

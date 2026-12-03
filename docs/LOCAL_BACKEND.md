@@ -19,7 +19,7 @@ This installs the locked runtime and development wheels into the ignored environ
 ```powershell
 docker compose ps db
 Set-Location -LiteralPath 'D:\resume_project\AnchorKB\backend'
-..\.venv\Scripts\python.exe -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
+..\.venv\Scripts\python.exe -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log --no-proxy-headers
 ```
 
 Expect the database to be healthy and Uvicorn to report startup on port 8000. Open [Swagger UI](http://127.0.0.1:8000/docs) and try both health operations. The Swagger UI page uses CDN-hosted assets by default. The [raw OpenAPI contract](http://127.0.0.1:8000/openapi.json) is served locally. Run these probes in a second PowerShell window.
@@ -43,6 +43,24 @@ Set-Location -LiteralPath 'D:\resume_project\AnchorKB\backend'
 ```
 
 The offline suite includes an unreachable loopback port to exercise the real driver failure path. The live suite uses read-only queries against the existing database. The export writes `docs/openapi.json` without connecting to PostgreSQL. For lock maintenance, compile both requirement inputs from the repository root with `uv pip compile --universal --python-version 3.11 --generate-hashes` and their respective `--output-file` paths.
+
+## Enable local authentication
+
+P2.1 publishes the E01–E04 contracts in Swagger and OpenAPI. To enable them for local use, set a stable, independently generated CSRF key in your environment or ignored root `.env`. Keep the existing database credentials. For a PowerShell session with a temporary auth key, run these commands from the repository root before starting Uvicorn in the same terminal:
+
+```powershell
+Set-Location -LiteralPath 'D:\resume_project\AnchorKB'
+$env:ANCHORKB_CSRF_SECRET = (& .\.venv\Scripts\python.exe -c 'import secrets; print(secrets.token_hex(32))').Trim()
+$env:ANCHORKB_PUBLIC_ORIGIN = 'http://localhost:5173'
+Set-Location -LiteralPath 'D:\resume_project\AnchorKB\backend'
+..\.venv\Scripts\python.exe -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log --no-proxy-headers
+```
+
+The temporary key remains in that process environment. Use the same key across restarts if local sessions should remain valid. Changing it invalidates sessions derived under the old key. With a missing key, auth requests return 503 and the health routes remain available.
+
+Send auth requests through the same-origin development proxy at `http://localhost:5173/api/v1/auth`. Use the exact configured Origin on registration, login, and logout. Registration returns 201 without a cookie. Login returns 200 and the host-only `anchorkb_session` cookie. A client should send that cookie on `GET /auth/me` and keep the returned CSRF token in memory. Logout also requires `X-CSRF-Token` and returns 204. In HTTPS production use an HTTPS public origin and a Secure cookie. Registration is disabled by default there. Keep reverse-proxy IP trust explicit if a deployment later enables forwarded headers.
+
+To verify auth with synthetic users in a disposable migrated database, run `..\.venv\Scripts\python.exe -m pytest tests/test_auth.py -q` from the backend directory. The tests provision and remove their database using the existing local container. Return only status codes and request IDs when troubleshooting. A 403 on a write can indicate an Origin or CSRF mismatch, and 429 includes the retry delay in seconds.
 
 ## Verify Node for the frontend
 

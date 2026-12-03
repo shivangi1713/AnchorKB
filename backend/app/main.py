@@ -1,6 +1,8 @@
+import asyncio
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
+from datetime import UTC, datetime
 from typing import Literal
 from uuid import uuid4
 
@@ -9,15 +11,28 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy import Engine
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
+from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 
+from .auth.router import Auth
+from .auth.router import router as auth_router
 from .config import Settings
 from .database import create_runtime_engine, database_ready
 from .errors import error_response, http_error, validation_error
 
 logger = logging.getLogger("uvicorn.error")
 health = APIRouter(prefix="/api/v1/health", tags=["health"])
+
+
+async def prune_sessions_daily(auth: Auth, engine: Engine) -> None:
+    while True:
+        await asyncio.sleep(24 * 60 * 60)
+        try:
+            await run_in_threadpool(auth.prune_expired, engine, datetime.now(UTC))
+        except SQLAlchemyError:
+            logger.warning("event=session_prune_failed")
 
 
 class LiveStatus(BaseModel):
@@ -66,9 +81,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         engine = create_runtime_engine(settings)
         app.state.engine = engine
+        pruner = None
         try:
+            auth = Auth(settings) if settings.csrf_secret is not None else None
+            app.state.auth = auth
+            if auth is not None:
+                pruner = asyncio.create_task(prune_sessions_daily(auth, engine))
             yield
         finally:
+            if pruner is not None:
+                pruner.cancel()
+                with suppress(asyncio.CancelledError):
+                    await pruner
             engine.dispose()
 
     development = settings.api_environment == "development"
@@ -90,13 +114,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         request.state.request_id = str(uuid4())
         try:
             response = await call_next(request)
+        except OperationalError:
+            logger.warning(
+                "event=database_unavailable request_id=%s", request.state.request_id
+            )
+            response = error_response(
+                request, 503, "SERVICE_UNAVAILABLE", "Service Unavailable"
+            )
         except Exception:
             logger.error("event=request_failed request_id=%s", request.state.request_id)
             response = error_response(
                 request, 500, "INTERNAL_SERVER_ERROR", "An internal error occurred."
             )
         response.headers["X-Request-ID"] = request.state.request_id
-        if request.url.path.startswith("/api/v1/health/"):
+        if request.url.path.startswith(("/api/v1/health/", "/api/v1/auth/")):
             response.headers["Cache-Control"] = "no-store"
         return response
 
@@ -109,4 +140,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     app.include_router(health)
+    app.include_router(auth_router)
     return app
