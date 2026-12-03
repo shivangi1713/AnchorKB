@@ -23,6 +23,8 @@ The first startup downloads the pinned database image and initializes the named 
 
 The bootstrap login installs the extension and creates the restricted migration and runtime logins. The migrator creates and owns application tables in `public`. The runtime can use that schema and read or modify tables created by the migrator through default grants. Both logins authenticate with SCRAM. Keep the bootstrap and migration credentials out of application processes. Use `docker compose config --quiet` for validation because rendering the full configuration displays local credentials. [PostgreSQL default privileges](https://www.postgresql.org/docs/17/sql-alterdefaultprivileges.html)
 
+After bootstrap, use the [schema migration runbook](LOCAL_MIGRATIONS.md) to apply the application schema under the migration role.
+
 ## Verify SQL and data persistence
 
 Run the following blocks in sequence from the same PowerShell session. The smoke script uses one uniquely named synthetic table in AnchorKB's local project database. It signs in as the migrator to create the table, then uses the runtime login for SQL CRUD, cosine distance, and English full-text matching and ranking. Future application tests use a dedicated test database.

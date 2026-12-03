@@ -1,6 +1,6 @@
 # Native FastAPI development on Windows
 
-Use Python 3.11 and the existing AnchorKB PostgreSQL service on `127.0.0.1:5432`. The API uses the restricted runtime role and reads settings from the repository's ignored `.env`. Process environment variables override file settings. The API does not require an application schema at this checkpoint. See the [database runbook](LOCAL_DATABASE.md) for database setup.
+Use Python 3.11 and the existing AnchorKB PostgreSQL service on `127.0.0.1:5432`. The API uses the restricted runtime role and reads settings from the repository's ignored `.env`. Process environment variables override file settings. The health routes check connectivity and pgvector. See the [database runbook](LOCAL_DATABASE.md) and the [schema migration runbook](LOCAL_MIGRATIONS.md) for database setup.
 
 ## Set up the project environment
 
@@ -37,7 +37,7 @@ Liveness should return HTTP 200 with `{"status":"ok"}`. Readiness returns the sa
 Set-Location -LiteralPath 'D:\resume_project\AnchorKB\backend'
 ..\.venv\Scripts\python.exe -m ruff check .
 ..\.venv\Scripts\python.exe -m ruff format --check .
-..\.venv\Scripts\python.exe -m pytest -m "not live_db"
+..\.venv\Scripts\python.exe -m pytest -m "not live_db and not migration_db"
 ..\.venv\Scripts\python.exe -m pytest -m live_db
 ..\.venv\Scripts\python.exe export_openapi.py
 ```

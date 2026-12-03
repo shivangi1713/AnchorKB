@@ -2,7 +2,10 @@
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "--strict-config --strict-markers"
-markers = ["live_db: read-only checks against the local AnchorKB PostgreSQL service"]
+markers = [
+    "live_db: read-only checks against the local AnchorKB PostgreSQL service",
+    "migration_db: migration checks in a temporary database on the local PostgreSQL server",
+]
 
 [tool.ruff]
 target-version = "py311"

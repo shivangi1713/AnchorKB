@@ -38,3 +38,11 @@ Use Python 3.11, FastAPI, Uvicorn, SQLAlchemy 2.0, Psycopg 3 binary wheels and P
 Use the exact development origin `http://localhost:5173` and a Vite `/api` proxy once the frontend is scaffolded. Production uses same-origin routing without CORS and disables Swagger. The API generates request IDs and logs event codes without exception strings or access logs in the documented local command. [Native backend runbook](LOCAL_BACKEND.md)
 
 Node 24.23.0 satisfies the Vite 7 runtime requirement. The Windows npm launcher delegates to user-installed npm 11.1.0 even when its own shim resolves from Program Files. Bundled npm 11.21.3 is available directly, and both versions declare Node 24 support. P1.5 will choose a reproducible npm invocation before generating the frontend lockfile. [Native backend runbook](LOCAL_BACKEND.md)
+
+## ADR-005 — Initial schema and migration roles
+
+Use Alembic 1.20.1 with SQLAlchemy 2.0.58 and pgvector's Python adapter 0.5.1. Keep Alembic in the tooling lock and the vector adapter in the runtime lock. Use separate settings and a short-lived connection for migration commands. The existing bootstrap role owns the database and pgvector extension. Alembic verifies the dedicated migrator and the extension before running. Runtime receives application CRUD through PostgreSQL's existing default grants. The initial revision revokes its access to `alembic_version`.
+
+Use blueprint §8 as the baseline for `001_initial`. Apply the declared workspace name range to knowledge-base names as well. Give UUID-ID workspace tables the composite uniqueness described in §8.1, including feedback, audit logs and usage records. Use server-generated UUIDs except for deterministic chunk IDs. Keep the English GIN full-text index and `vector(384)` with exact cosine distance. ANN and optional RLS remain separate from this schema. Composite foreign keys enforce workspace consistency between related rows. Application queries will still need explicit authorization and workspace filters.
+
+Verify rollback in databases created solely for migration tests. Require both the generated test name and a bootstrap-owned database comment before the revision executes a downgrade. Keep the pgvector extension through the rollback. [Schema migration runbook](LOCAL_MIGRATIONS.md)

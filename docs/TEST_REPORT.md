@@ -93,4 +93,27 @@ The local acceptance checks passed on 2026-12-02. The Git results were confirmed
 | Codex | Second native Uvicorn instance configured with an unreachable loopback database port | The real database driver failure returned readiness 503 with `{"status":"unavailable"}`. Liveness still returned 200. The healthy PostgreSQL container remained available. Captured HTTP bodies and server logs did not contain any active database password. |
 | Codex | Read-only Git inspection, ignored-path checks and candidate scan | All 22 intended files passed whitespace and credential review. The active `.env`, project virtual environment and generated test caches are ignored. The Git index is empty. |
 
-E34 and E35 passed for the native database and pgvector profile. This checkpoint also verifies the §9.1 error envelope and the explicit development origin and same-origin production behavior in §12.2 and §16.1. The application smoke used read-only database queries. Frontend scaffold, npm lockfile selection and Linux installation verification are tracked in P1.5. Storage and model readiness are release-profile checks for later milestones. The P1.3 Git checkpoint is pending.
+E34 and E35 passed for the native database and pgvector profile. This checkpoint also verifies the §9.1 error envelope and the explicit development origin and same-origin production behavior in §12.2 and §16.1. The application smoke used read-only database queries. Frontend scaffold, npm lockfile selection and Linux installation verification are tracked in P1.5. Storage and model readiness are release-profile checks for later milestones.
+
+## P1.3 Git checkpoint and P1.4 preflight
+
+| Executed by | Check | Actual outcome |
+| --- | --- | --- |
+| Project owner | Commit, push, merge PR #2 and synchronize `main` | Reported implementation commit `3bc5a60` and merge commit `32d6734`. |
+| Codex | `git status --short --branch`, `git rev-list --left-right --count HEAD...origin/main`, `git show -s` and `git ls-remote` | At intake the working tree was clean, ahead/behind was `0 0`, and GitHub and local `main` pointed to `32d673466bc022bf5f34e37bb7213bd987933ef7`. The merge's feature parent, remote feature branch and `refs/pull/2/head` all pointed to `3bc5a6016a69ee04cf3c3a553cac21be0e26b9e6`. |
+| Codex | Project interpreter, `pip check`, Docker health, and authenticated read-only PostgreSQL role and catalog queries | Python 3.11.9 with a clean dependency check. The container was healthy with pgvector 0.8.7 and no application tables in `public`. The migrator can create in `public` and lacks database creation privileges. The runtime cannot create in `public`. The existing bootstrap role can provision a disposable database. |
+
+## P1.4 initial migration acceptance
+
+| Executed by | Check | Actual outcome |
+| --- | --- | --- |
+| Codex | Git status and history at intake | Confirmed `codex/initial-alembic-migration` at `32d6734` with only the three expected documentation edits and an empty index. |
+| Codex | `uv pip compile --universal --python-version 3.11 --generate-hashes`, project `pip install --require-hashes --only-binary=:all:`, and `pip check` | Alembic 1.20.1 and pgvector's Python adapter 0.5.1 installed in the D-drive virtual environment. No broken dependencies. |
+| Codex | `python -m ruff check .`, `python -m ruff format --check .`, `python -m pytest -q -ra --tb=short` | Ruff lint passed and all 13 Python files were formatted. All 16 Pytest tests passed, including six migration tests and ten backend regressions. |
+| Codex | Alembic lifecycle and catalog assertions in disposable databases | Upgraded a fresh database to `001_initial`. A repeat upgrade preserved fixture data. Downgrade removed the 14 application tables and preserved pgvector. Re-upgrade recreated the schema. An unmarked database rejected a downgrade and retained its schemas and revision. Alembic found no model drift. Catalog checks covered the 14 primary keys, named table constraints and all 13 specified indexes. |
+| Codex | Runtime and migration role checks in the disposable schema | The migrator owned the application tables and revision history. Runtime had application CRUD. PostgreSQL rejected its DDL, truncate, and revision-history update. A runtime-role migration configuration was rejected. |
+| Codex | Synthetic integrity checks using the runtime role | PostgreSQL rejected cross-workspace document, chunk, job, message, citation and feedback links, duplicate keys and invalid check values. Citation references blocked chunk deletion until the associated conversation was removed. The cascade checks then passed. |
+| Codex | pgvector, full-text generation and catalog checks | PostgreSQL stored 384-dimensional vectors, rejected a three-dimensional replacement, and returned the expected nearest vector by cosine distance. Generated English FTS matched a stemmed term and refreshed after a text update. The catalog confirmed the GIN index. |
+| Codex | `alembic current`, read-only catalog probe and filtered Docker inspection after testing | The development database had no revision and zero application tables. pgvector remained at 0.8.7, and the same container and named volume stayed healthy. Zero disposable migration databases remained. |
+
+One early integration run exposed a duplicate chunk ordinal in a negative workspace fixture. The fixture now uses a distinct ordinal, so the foreign key is the constraint exercised. The final suite passed. All application DDL and synthetic writes ran in disposable databases. The P1.4 Git checkpoint is pending.
