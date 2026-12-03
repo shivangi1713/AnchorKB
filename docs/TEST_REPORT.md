@@ -60,4 +60,37 @@ The staged review and root commit were outstanding at this checkpoint.
 | Codex | Smoke `cleanup` with the same marker and final health inspection | The synthetic table was dropped and a catalog lookup confirmed it was absent. The project database remained healthy. |
 | Codex | `git check-ignore`, `git ls-files`, `git log`, `git check-attr` and local candidate-file secret scan | The actual `.env` and representative secret paths were ignored. The index and current Git history contained no local credential files. `.env.example` stayed stageable with empty password fields. No active database password matched any checkpoint candidate. Compose and both mounted shell scripts used LF. |
 
-The local acceptance checks passed. The Git review, commit, push and pull request are pending.
+The local acceptance checks passed on 2026-12-02. The Git results were confirmed at the next checkpoint.
+
+## 2026-12-03 — P1.2 Git checkpoint
+
+| Executed by | Check | Actual outcome |
+| --- | --- | --- |
+| Project owner | Commit, feature branch push, merge PR #1, update local `main` | Reported database commit `1eceddd` and PR merge `7d5b379`. |
+| Codex | `git status --short --branch`, `git rev-list --left-right --count HEAD...origin/main`, `git show -s`, root log and `git ls-remote` | Clean local `main`, ahead/behind `0 0`, and live GitHub `main` at `7d5b3791f64b37260b910644351b047ec4af620a`. Merge parents were root `1cdd235` and database commit `1eceddd`. Both the remote feature branch and `refs/pull/1/head` matched the database commit. |
+
+## 2026-12-03 — P1.3 native FastAPI verification
+
+| Executed by | Check | Actual outcome |
+| --- | --- | --- |
+| Codex | `py -3.11 --version`, `node --version`, `npm.cmd --version`, `docker compose ps db` | Python 3.11.9, Node 20.17.0, npm 11.1.0. The PostgreSQL container was healthy at `127.0.0.1:5432`. The installed Node version falls below Vite 7 requirements. |
+| Codex | Hash lock resolution using `uv pip compile --universal --python-version 3.11 --generate-hashes` | Runtime and development locks resolved. The development lock installed into a temporary isolated Windows Python 3.11 environment for tests. |
+| Codex | `python -m ruff check .`, `python -m pytest -q` in the isolated native environment | Ruff passed. Ten tests passed with the final lock. Tests exercised minimal status bodies, real-driver connection failure, missing extension, actual runtime role privileges, safe errors and logging, CORS, docs and the OpenAPI route. |
+| Codex | `python export_openapi.py`, native Uvicorn and loopback HTTP requests | Uvicorn started using Windows Python 3.11.9. Both health endpoints, `/docs` and `/openapi.json` returned HTTP 200. The served contract matched the generated snapshot. |
+| Codex | Headless Chrome with bundled Playwright | Swagger UI rendered in Chrome. Its **Try it out** and **Execute** controls issued the readiness request and displayed HTTP 200 with `{"status":"ok"}`. |
+| Codex | Candidate file inventory, whitespace and link checks, `git check-ignore` and an in-memory active credential scan | All 22 candidate paths passed. Git ignores the repository `.env` and `.venv`. No candidate contained an active database password. |
+
+### Final workstation acceptance
+
+| Executed by | Check | Actual outcome |
+| --- | --- | --- |
+| Project owner | Branch creation, Node upgrade, project virtual environment and locked wheel installation | Reported branch `codex/native-tooling-health`, Node 24.23.0, Python 3.11.9 and a successful install with clean `pip check`. |
+| Codex | Project interpreter, `pip check` and installed package metadata against both locks | Confirmed `D:\resume_project\AnchorKB\.venv\Scripts\python.exe` at 3.11.9 and no broken requirements. All 21 Windows-applicable runtime pins and 31 Windows-applicable development pins matched. |
+| Codex | `Get-Command npm,npm.cmd -All`, both npm shims, direct bundled CLI and package manifests | PowerShell resolved the Program Files shim first. Its npm prefix lookup selected the CLI under the roaming user directory, reporting 11.1.0. The bundled CLI reported 11.21.3 when invoked directly. Both declare Node `^20.17.0 \|\| >=22.9.0`. The installed Node 24.23.0 also meets Vite 7.3.8's published requirement. No PATH or installation changes were needed. |
+| Codex | `python -m ruff check .` and `python -m ruff format --check .` in the project environment | Lint passed. The first formatting check reported four files. Ruff formatted them, and all eight Python files passed the recheck. |
+| Codex | `python -m pytest -q -ra` in the project environment | All 10 tests passed with no skips. The live PostgreSQL test authenticated and confirmed the configured runtime identity without elevated role flags or schema creation permission. |
+| Codex | Uvicorn using the project environment on `127.0.0.1:8000`, loopback HTTP and headless Chrome | Both health routes returned 200 with the exact status body, a UUID request header and `Cache-Control: no-store`. Both Swagger UI **Execute** actions returned 200. The served OpenAPI document matched the checked-in snapshot, and a fresh serialization matched the snapshot bytes. |
+| Codex | Second native Uvicorn instance configured with an unreachable loopback database port | The real database driver failure returned readiness 503 with `{"status":"unavailable"}`. Liveness still returned 200. The healthy PostgreSQL container remained available. Captured HTTP bodies and server logs did not contain any active database password. |
+| Codex | Read-only Git inspection, ignored-path checks and candidate scan | All 22 intended files passed whitespace and credential review. The active `.env`, project virtual environment and generated test caches are ignored. The Git index is empty. |
+
+E34 and E35 passed for the native database and pgvector profile. This checkpoint also verifies the §9.1 error envelope and the explicit development origin and same-origin production behavior in §12.2 and §16.1. The application smoke used read-only database queries. Frontend scaffold, npm lockfile selection and Linux installation verification are tracked in P1.5. Storage and model readiness are release-profile checks for later milestones. The P1.3 Git checkpoint is pending.

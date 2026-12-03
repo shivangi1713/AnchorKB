@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- P1.3 adds a native FastAPI foundation with a restricted PostgreSQL connection, liveness and readiness contracts, and development Swagger UI. [Native backend runbook](LOCAL_BACKEND.md)
+
+## Database foundation — 2026-12-03
+
 - P1.2 added a local PostgreSQL 17 and pgvector 0.8.7 service with a pinned image, loopback access, persistent storage and separate migration and runtime logins. [Local database runbook](LOCAL_DATABASE.md)
 - Verified authenticated access, role permissions, vector distances, ranked full-text search and persistence across a restart on Windows. [Verification evidence](TEST_REPORT.md)
 

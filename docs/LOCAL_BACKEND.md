@@ -1,0 +1,74 @@
+# Native FastAPI development on Windows
+
+Use Python 3.11 and the existing AnchorKB PostgreSQL service on `127.0.0.1:5432`. The API uses the restricted runtime role and reads settings from the repository's ignored `.env`. Process environment variables override file settings. The API does not require an application schema at this checkpoint. See the [database runbook](LOCAL_DATABASE.md) for database setup.
+
+## Set up the project environment
+
+```powershell
+Set-Location -LiteralPath 'D:\resume_project\AnchorKB'
+py -3.11 --version
+if (-not (Test-Path -LiteralPath '.venv\Scripts\python.exe')) { py -3.11 -m venv .venv }
+.\.venv\Scripts\python.exe -m pip install --require-hashes --only-binary=:all: -r backend\requirements-dev.txt
+.\.venv\Scripts\python.exe -m pip check
+```
+
+This installs the locked runtime and development wheels into the ignored environment on D:. For runtime-only installation use `backend\requirements.txt`. Invoking the environment's Python directly avoids changing PowerShell's execution policy.
+
+## Start the API and check the contract
+
+```powershell
+docker compose ps db
+Set-Location -LiteralPath 'D:\resume_project\AnchorKB\backend'
+..\.venv\Scripts\python.exe -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+Expect the database to be healthy and Uvicorn to report startup on port 8000. Open [Swagger UI](http://127.0.0.1:8000/docs) and try both health operations. The Swagger UI page uses CDN-hosted assets by default. The [raw OpenAPI contract](http://127.0.0.1:8000/openapi.json) is served locally. Run these probes in a second PowerShell window.
+
+```powershell
+curl.exe -i http://127.0.0.1:8000/api/v1/health/live
+curl.exe -i http://127.0.0.1:8000/api/v1/health/ready
+```
+
+Liveness should return HTTP 200 with `{"status":"ok"}`. Readiness returns the same success when the API can authenticate and query the installed `vector` extension. It returns HTTP 503 with `{"status":"unavailable"}` when the database or extension is unavailable. Both probes report a request ID header and disable caching. Storage and model checks belong to their feature and release profiles. Development uses `http://localhost:5173` as the explicit CORS origin and the planned Vite proxy forwards `/api`. Production disables CORS and interactive docs for same-origin deployment.
+
+## Run the checks
+
+```powershell
+Set-Location -LiteralPath 'D:\resume_project\AnchorKB\backend'
+..\.venv\Scripts\python.exe -m ruff check .
+..\.venv\Scripts\python.exe -m ruff format --check .
+..\.venv\Scripts\python.exe -m pytest -m "not live_db"
+..\.venv\Scripts\python.exe -m pytest -m live_db
+..\.venv\Scripts\python.exe export_openapi.py
+```
+
+The offline suite includes an unreachable loopback port to exercise the real driver failure path. The live suite uses read-only queries against the existing database. The export writes `docs/openapi.json` without connecting to PostgreSQL. For lock maintenance, compile both requirement inputs from the repository root with `uv pip compile --universal --python-version 3.11 --generate-hashes` and their respective `--output-file` paths.
+
+## Verify Node for the frontend
+
+Install the Windows x64 MSI for Node.js 24.23.0 LTS, with npm and PATH integration enabled. Leave the optional native build tools unchecked. Open a fresh PowerShell after installation and confirm the expected versions. [Official Node.js release](https://nodejs.org/en/blog/release/v24.23.0)
+
+```powershell
+node --version
+npm.cmd --version
+```
+
+Expect Node `v24.23.0`. On the verified workstation, `npm.cmd` reports `11.1.0` because the Windows launcher selects the npm CLI under the user prefix. The Node installer also provides npm `11.21.3`. Both support Node 24.23.0. Use these read-only commands to inspect PowerShell resolution and query the bundled CLI directly.
+
+```powershell
+Get-Command node,npm.cmd -All
+& 'C:\Program Files\nodejs\node.exe' 'C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js' --version
+```
+
+P1.5 will record the intended npm invocation before creating the frontend lockfile. P1.3 FastAPI commands use Python independently of npm.
+
+## Troubleshoot
+
+| Symptom | Check |
+| --- | --- |
+| Startup rejects settings | Check that the original repository `.env` exists and that the runtime password field has a value. Review only setting names and error types. |
+| Liveness works and readiness returns 503 | Run `docker compose ps db` from the repository root. Check the configured host, port and runtime login. Use the request ID to correlate the sanitized warning. |
+| Browser rejects a cross-origin call | Use the exact development origin `http://localhost:5173` or route through the Vite proxy when available. |
+| Port 8000 is busy | Run `Get-NetTCPConnection -State Listen -LocalPort 8000` to identify the listener. |
+
+Share only sanitized status codes, command errors and request IDs. Stop the API with **Ctrl+C** in its PowerShell window.
