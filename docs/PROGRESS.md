@@ -8,11 +8,13 @@
 | P0.2 — Select and verify the zero-cost runtime | P0.1 results | Profile selected | Project owner finalized the Windows-native profile with a database-only Compose stack. The engine and disk configuration were verified. The database container and Node upgrade have separate Phase 1 checkpoints. |
 | P0.3 — Initialize the repository | Reviewed bootstrap file list | Verified in P1.1 | The project owner initialized the local repository on `main`, committed and pushed the baseline. |
 
-## Active checkpoint on 2026-12-02
+## Active checkpoint on 2026-12-03
 
 P1.1 — Verified. The working tree was clean at intake. Root commit `1cdd235e7a7b95469aff1d8579a0cf0679e745ac` on `main` contained the nine reviewed paths and matched both the local `origin/main` and the live GitHub ref. The project owner removed the stray `-Path` file. [Verification evidence](TEST_REPORT.md)
 
-P1.2 — Verified locally. AnchorKB PostgreSQL 17.12 with pgvector 0.8.7 is healthy at `127.0.0.1:5432`. Authenticated access, role grants, SQL, cosine distance, ranked full-text search and persistence across a controlled restart passed. Native PostgreSQL remained available on port `5433`. The verification fixture was removed and its absence confirmed. [Verification evidence](TEST_REPORT.md)
+P1.2 — Verified and merged. Database implementation `1eceddd` reached `main` through PR #1, merge `7d5b379`. Local and remote `main` matched and the working tree was clean at intake. AnchorKB PostgreSQL 17.12 with pgvector 0.8.7 still reports healthy at `127.0.0.1:5432`. [Verification evidence](TEST_REPORT.md)
+
+P1.3 — Verified on Windows in the project `.venv` on D:. Ruff lint and formatting passed, and all ten Pytest tests passed. Native Uvicorn served both health probes and Swagger UI. The restricted runtime login passed the live pgvector probe, and a separate API instance configured with an unreachable port returned readiness 503 while remaining live. Node 24.23.0 meets the Vite 7 requirement. The npm launcher uses the compatible user-scoped npm 11.1.0, and P1.5 will select the npm version used for the frontend lockfile. [Verification evidence](TEST_REPORT.md)
 
 ## Evidence recorded on 2026-11-30
 
@@ -26,4 +28,4 @@ On 2026-12-02 the project owner approved the local generation, zero-cost, Window
 
 ## Resume point
 
-P1.2 Git checkpoint is pending. The working tree is on `main` at `1cdd235` and the approved baseline matches `origin/main`. The project owner should create `feat/postgres-pgvector`, stage only the reviewed P1.2 paths and inspect the staged diff before committing `feat(db): provision local PostgreSQL with pgvector`. Confirm the commit before approving a push and pull request. P1.3 requires the confirmed checkpoint and project owner approval.
+P1.3 Git checkpoint is pending on `codex/native-tooling-health`, based on `main` at `7d5b379`. The project owner should review and stage only the 22 checkpoint paths and commit with `feat(api): add native FastAPI health contracts`. Confirm the commit before approving a push and pull request. P1.4 requires the confirmed P1.3 Git checkpoint and project owner approval.
