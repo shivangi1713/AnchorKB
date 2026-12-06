@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fix fresh dotenv startup when the optional CSRF key is empty. Authentication returns 503 until a valid key is configured.
 - P2.1 adds registration, Argon2id password hashing, database-backed login and logout, session cookies, CSRF protection and auth rate limits. [Backend runbook](LOCAL_BACKEND.md)
 - P1.5 adds a native React health dashboard, a same-origin Vite proxy, locked frontend dependencies and a shared local and GitHub CI entry point. [Frontend and CI runbook](LOCAL_FRONTEND.md)
 - Phase 1 passed its final hosted Ubuntu check on merge `86b4206`, completing repository, database, native tooling and frontend foundations. [Hosted run #1](https://github.com/shivangi1713/AnchorKB/actions/runs/47090212861)

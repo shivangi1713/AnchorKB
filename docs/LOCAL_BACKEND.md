@@ -56,7 +56,7 @@ Set-Location -LiteralPath 'D:\resume_project\AnchorKB\backend'
 ..\.venv\Scripts\python.exe -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log --no-proxy-headers
 ```
 
-The temporary key remains in that process environment. Use the same key across restarts if local sessions should remain valid. Changing it invalidates sessions derived under the old key. With a missing key, auth requests return 503 and the health routes remain available.
+The temporary key remains in that process environment. Use the same key across restarts if local sessions should remain valid. Changing it invalidates sessions derived under the old key. When the key is absent or the generated dotenv field is exactly empty, auth requests return 503 and the health routes remain available. A non-empty value must contain exactly 64 hexadecimal characters. Whitespace-only keys fail validation.
 
 Send auth requests through the same-origin development proxy at `http://localhost:5173/api/v1/auth`. Use the exact configured Origin on registration, login, and logout. Registration returns 201 without a cookie. Login returns 200 and the host-only `anchorkb_session` cookie. A client should send that cookie on `GET /auth/me` and keep the returned CSRF token in memory. Logout also requires `X-CSRF-Token` and returns 204. In HTTPS production use an HTTPS public origin and a Secure cookie. Registration is disabled by default there. Keep reverse-proxy IP trust explicit if a deployment later enables forwarded headers.
 
