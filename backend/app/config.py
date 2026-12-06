@@ -2,7 +2,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -27,6 +27,11 @@ class Settings(DatabaseSettings):
     csrf_secret: SecretStr | None = Field(default=None, min_length=64, max_length=64)
     public_origin: str = "http://localhost:5173"
     registration_enabled: bool | None = None
+
+    @field_validator("csrf_secret", mode="before")
+    @classmethod
+    def empty_csrf_secret_is_unset(cls, value: object) -> object:
+        return None if value == "" else value
 
     @model_validator(mode="after")
     def validate_auth_settings(self) -> "Settings":
