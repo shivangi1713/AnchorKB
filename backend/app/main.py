@@ -21,6 +21,7 @@ from .auth.router import router as auth_router
 from .config import Settings
 from .database import create_runtime_engine, database_ready
 from .errors import error_response, http_error, validation_error
+from .workspaces.router import router as workspace_router
 
 logger = logging.getLogger("uvicorn.error")
 health = APIRouter(prefix="/api/v1/health", tags=["health"])
@@ -127,7 +128,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 request, 500, "INTERNAL_SERVER_ERROR", "An internal error occurred."
             )
         response.headers["X-Request-ID"] = request.state.request_id
-        if request.url.path.startswith(("/api/v1/health/", "/api/v1/auth/")):
+        path = request.url.path
+        if path == "/api/v1/workspaces" or path.startswith(
+            ("/api/v1/health/", "/api/v1/auth/", "/api/v1/workspaces/")
+        ):
             response.headers["Cache-Control"] = "no-store"
         return response
 
@@ -141,4 +145,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(health)
     app.include_router(auth_router)
+    app.include_router(workspace_router)
     return app

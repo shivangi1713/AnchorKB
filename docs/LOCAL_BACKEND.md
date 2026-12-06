@@ -62,6 +62,18 @@ Send auth requests through the same-origin development proxy at `http://localhos
 
 To verify auth with synthetic users in a disposable migrated database, run `..\.venv\Scripts\python.exe -m pytest tests/test_auth.py -q` from the backend directory. The tests provision and remove their database using the existing local container. Return only status codes and request IDs when troubleshooting. A 403 on a write can indicate an Origin or CSRF mismatch, and 429 includes the retry delay in seconds.
 
+## Workspace API
+
+Use the same-origin development proxy and the session cookie issued by login. Read the CSRF token from login or `GET /api/v1/auth/me`. On writes send the exact configured Origin and the token in `X-CSRF-Token`. Keep the token and cookie out of shared command output.
+
+| Request | Result |
+| --- | --- |
+| `GET /api/v1/workspaces?offset=0&limit=25` | 200 with the caller's workspaces, their membership roles, and a membership-scoped total. |
+| `POST /api/v1/workspaces` with `{"name":"Northstar"}` | 201 with the new workspace and the caller's `admin` role. |
+| `PATCH /api/v1/workspaces/{workspace_id}` with `{"name":"Northstar Research"}` | 200 for a workspace admin. Rename and audit commit together. |
+
+Missing or invalid sessions return 401. A non-member receives 404 for a targeted workspace. A member with insufficient role receives 403. Names are trimmed and must contain 2–100 characters. For disposable API, transaction and isolation tests, run `..\.venv\Scripts\python.exe -m pytest tests/test_workspaces.py -q` from the backend directory.
+
 ## Verify Node for the frontend
 
 Install the Windows x64 MSI for Node.js 24.23.0 LTS, with npm and PATH integration enabled. Leave the optional native build tools unchecked. Open a fresh PowerShell after installation and confirm the expected versions. [Official Node.js release](https://nodejs.org/en/blog/release/v24.23.0)

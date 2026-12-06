@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- P2.2 adds membership-scoped workspace listing, atomic workspace creation with a first admin, and admin-only renaming with audit records. [Workspace plan](IMPLEMENTATION_PLAN.md#p22--workspace-creation-and-authorization-scope)
 - Fix fresh dotenv startup when the optional CSRF key is empty. Authentication returns 503 until a valid key is configured.
 - P2.1 adds registration, Argon2id password hashing, database-backed login and logout, session cookies, CSRF protection and auth rate limits. [Backend runbook](LOCAL_BACKEND.md)
 - P1.5 adds a native React health dashboard, a same-origin Vite proxy, locked frontend dependencies and a shared local and GitHub CI entry point. [Frontend and CI runbook](LOCAL_FRONTEND.md)
