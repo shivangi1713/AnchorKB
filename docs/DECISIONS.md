@@ -64,3 +64,9 @@ Use the host-only `anchorkb_session` cookie and store only token and CSRF digest
 Use an in-memory, synchronized sliding window for the single API process. Share five requests per minute per client IP across register and login and apply 60 requests per minute per authenticated user. This limit resets with the process and uses the direct client IP in the native profile. Keep forwarded headers disabled unless a deployed proxy is explicitly trusted. [Backend runbook](LOCAL_BACKEND.md)
 
 Treat an exactly empty optional CSRF setting as unconfigured. This lets the generated dotenv template start the health routes while authentication returns 503 until a separate key is supplied. Reject whitespace-only keys and other invalid non-empty values through the existing validation. Apply the normalization only to `csrf_secret` so required settings keep their existing validation.
+
+## ADR-008 — Workspace authorization and lock ordering
+
+Build workspace scope from the authenticated user ID and the workspace UUID in the membership table. Missing membership and missing workspace use the same 404 response. Known members who lack the required role receive 403. Workspace responses use no-store because they contain user-specific data.
+
+Use one SQL statement over the same membership-filtered rows for pagination and its total. Order by creation timestamp descending and UUID ascending. Create the workspace and its first admin membership in one transaction. For a rename, acquire the workspace lock first and reread the caller's membership under a shared row lock before updating. Commit the name and audit event together. Membership mutations in the next milestone must follow the same workspace-first lock order. [PostgreSQL explicit locking](https://www.postgresql.org/docs/17/explicit-locking.html)

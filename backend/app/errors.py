@@ -24,6 +24,10 @@ class ErrorResponse(BaseModel):
     request_id: UUID
 
 
+def error_responses(*codes: int) -> dict:
+    return {code: {"model": ErrorResponse} for code in codes}
+
+
 def error_response(
     request: Request,
     status: int,

@@ -12,7 +12,7 @@ from sqlalchemy import Engine, delete, func, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from ..config import Settings
-from ..errors import ErrorResponse
+from ..errors import error_responses
 from ..models import Session, User
 from .schemas import AuthResponse, AuthResult, Credentials, UserPublic, UserResponse
 from .security import (
@@ -29,10 +29,6 @@ router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 cookie = APIKeyCookie(name=SESSION_COOKIE, auto_error=False)
 users = User.__table__
 sessions = Session.__table__
-
-
-def errors(*codes: int) -> dict:
-    return {code: {"model": ErrorResponse} for code in codes}
 
 
 class Auth:
@@ -140,7 +136,7 @@ def require_csrf(
     status_code=201,
     operation_id="authRegister",
     dependencies=[Depends(public_request)],
-    responses=errors(403, 409, 422, 429, 503),
+    responses=error_responses(403, 409, 422, 429, 503),
 )
 def register(
     request: Request, credentials: Credentials, auth: AuthSettings
@@ -170,7 +166,7 @@ def register(
     "/login",
     operation_id="authLogin",
     dependencies=[Depends(public_request)],
-    responses=errors(401, 403, 422, 429, 503),
+    responses=error_responses(401, 403, 422, 429, 503),
 )
 def login(
     request: Request, response: Response, credentials: Credentials, auth: AuthSettings
@@ -235,7 +231,7 @@ def login(
     )
 
 
-@router.get("/me", operation_id="authMe", responses=errors(401, 429, 503))
+@router.get("/me", operation_id="authMe", responses=error_responses(401, 429, 503))
 def me(request: Request, session: AuthenticatedSession) -> AuthResponse:
     return AuthResponse(
         data=AuthResult(user=session.user, csrf_token=session.csrf),
@@ -247,7 +243,7 @@ def me(request: Request, session: AuthenticatedSession) -> AuthResponse:
     "/logout",
     status_code=204,
     operation_id="authLogout",
-    responses=errors(401, 403, 422, 429, 503),
+    responses=error_responses(401, 403, 422, 429, 503),
 )
 def logout(
     request: Request,

@@ -26,7 +26,7 @@ All API paths below are relative to `/api/v1`, and `W` means `/workspaces/{works
 
 ### P2.1 — Registration and sessions
 
-Verified locally on `feat/auth-sessions`. The native authentication smoke used a disposable PostgreSQL database and the full backend regression suite passed. The Git checkpoint is pending. [Backend runbook](LOCAL_BACKEND.md#enable-local-authentication) · [Test report](TEST_REPORT.md)
+Complete. PR #6 merged the authentication implementation and PR #7 merged the CSRF settings correction. The native smoke used a disposable PostgreSQL database. Hosted run #3 at `ac72152` passed with the fresh dotenv and the full backend and frontend suites. [Backend runbook](LOCAL_BACKEND.md#enable-local-authentication) · [Test report](TEST_REPORT.md)
 
 - **Scope and prerequisites.** TSK03, R01, P0, 8–12 h. Start after the closeout merge and explicit approval. Extend the API factory, security settings, auth service and router, backend tests, and OpenAPI snapshot. Reuse the SQLAlchemy engine and error handlers.
 - **Database.** Use `users` for unique normalized email and Argon2id hashes, and `sessions` for the token digest, CSRF digest and expiration. Reuse the session expiry index. Register with a conflict-safe insert and revoke the current session on logout.
@@ -37,6 +37,8 @@ Verified locally on `feat/auth-sessions`. The native authentication smoke used a
 - **Git checkpoint.** `feat/auth-sessions` · `feat(auth): add registration and database-backed sessions`.
 
 ### P2.2 — Workspace creation and authorization scope
+
+E05–E07 passed local acceptance on `feat/workspace-scope`. Reused revision `001_initial`, the runtime role and the existing authenticated session and CSRF dependencies. No migration or new dependency was required. The Git checkpoint is pending. [Acceptance evidence](TEST_REPORT.md)
 
 - **Scope and prerequisites.** TSK03–TSK04, R02 and R17, P0, 5–8 h. Depends on P2.1. Add workspace scope dependencies, repository, service, router, tests and OpenAPI changes.
 - **Database.** Use `workspaces`, `memberships` and `audit_logs`. Create the workspace and first admin membership in one transaction. Scope reads through membership and record successful workspace updates atomically.
