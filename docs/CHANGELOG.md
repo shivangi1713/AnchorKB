@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- P2.5.1 adds the public AnchorKB overview, shared responsive navigation, the system health route, E01–E15 TypeScript bindings, and an API contract drift check. [Frontend runbook](LOCAL_FRONTEND.md)
 - P2.4 adds workspace-scoped knowledge-base listing and manager or admin writes. PostgreSQL enforces case-insensitive names per workspace, and deletion requires an empty knowledge base. Writes commit with their audit events. [Knowledge-base API](LOCAL_BACKEND.md#knowledge-base-api)
 - P2.3 adds admin-only member listing, enrollment of registered accounts, role updates, and removal with workspace-scoped conversation cleanup. Membership writes enforce last-admin protection and commit their audit events atomically. [Membership API](LOCAL_BACKEND.md#workspace-membership-api)
 - P2.2 adds membership-scoped workspace listing, atomic workspace creation with a first admin, and admin-only renaming with audit records. [Workspace plan](IMPLEMENTATION_PLAN.md#p22--workspace-creation-and-authorization-scope)

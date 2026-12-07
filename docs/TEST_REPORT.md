@@ -313,4 +313,49 @@ Codex verified `feat/knowledge-bases` at `c0e27c3` with an empty index and the t
 | Native HTTP and safe output | Uvicorn on Windows loopback passed E12–E15 using real synthetic registration and login. Confirmed scope, duplicate 409, member and CSRF 403, UUID preservation, and an empty 204. Checked responses and captured logs for the generated passwords, session tokens and CSRF secrets. No matches were found. |
 | Cleanup and Git | The development container and volume remained healthy on PostgreSQL 17.12 with pgvector 0.8.7 at revision `001_initial`. The runtime role retained KB CRUD rights. Zero KBs, documents and audits were present in development, and no disposable databases remained. The 14 checkpoint files passed whitespace and credential-value checks. |
 
-The membership and knowledge-base suites share the existing autocommit lock observer and disposable fixture helpers. Existing membership assertions are intact and passed in the full suite. P2.4 local acceptance is complete. Git review and hosted verification are pending.
+The membership and knowledge-base suites share the existing autocommit lock observer and disposable fixture helpers. Existing membership assertions are intact and passed in the full suite. P2.4 local acceptance is complete.
+
+### P2.4 merge and hosted CI preflight
+
+- Verified PR #10 merged `9bb86460ce50f0f996ae56196cf2eeeb668e1049` from `feat/knowledge-bases` at base `c0e27c3` as `788b9d3ef6151ecf40a18718572200bcfa90baad`. Git and GitHub agree on 14 files, 1,581 insertions and 155 deletions. Local `main`, `origin/main`, and the live GitHub `main` ref matched. The Git index and working tree were clean at intake. [PR #10](https://github.com/shivangi1713/AnchorKB/pull/10)
+- Verified the public repository's manual workflow uses one standard Ubuntu 24.04 runner with a public-repository guard, read-only checkout, and no paid services, dependency caching or artifact uploads. The fresh dotenv generator, blank optional CSRF setting and regression file are unchanged. Local collection found 130 cases, including 33 knowledge-base cases and the seven CSRF configuration regressions. [Merged workflow](https://github.com/shivangi1713/AnchorKB/blob/788b9d3ef6151ecf40a18718572200bcfa90baad/.github/workflows/ci.yml) · [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+- The shared observer uses the autocommit PostgreSQL polling logic verified in run #5. It checks real blocking chains with `pg_stat_activity` and `pg_blocking_pids`. The shared fixtures use the existing engine, migration and generated disposable database helpers and resolve paths through `pathlib`. Hosted execution will verify the fixture registration and knowledge-base races on Ubuntu. [PostgreSQL activity statistics](https://www.postgresql.org/docs/17/monitoring-stats.html)
+- The Actions API returned zero runs for the merge SHA at preflight. The owner approved the hosted check and manually dispatched run #6 on `main`.
+
+### P2.4 hosted acceptance — 2026-12-07
+
+Codex inspected all files in the authenticated archive for run #6, attempt 1. Checkout and GitHub metadata verified `788b9d3ef6151ecf40a18718572200bcfa90baad` on `main`. The run completed successfully in **1 minute 27 seconds**. [Hosted run #6](https://github.com/shivangi1713/AnchorKB/actions/runs/47783932017) · [Job logs](https://github.com/shivangi1713/AnchorKB/actions/runs/47783932017/job/146509345941)
+
+| Check | Actual outcome |
+| --- | --- |
+| Runner and dependencies | Standard Ubuntu 24.04.5, CPython 3.11.9, Node 24.23.0 and npm 11.21.3. Hash-locked Python wheels, `pip check` and locked npm install passed. |
+| Fresh environment and database | The runner generated fresh database credentials and left the optional CSRF key empty. The pinned PostgreSQL 17 and pgvector 0.8.7 container passed the authenticated extension health check. |
+| Backend and coverage | Ruff lint passed, all 32 files were formatted, and the OpenAPI snapshot matched. The quiet run reported **130 Pytest passes in 20.37 seconds** with no skips or deselections. Local collection at the same merge commit confirmed 33 knowledge-base cases and 97 regressions, including seven CSRF configuration tests. |
+| Knowledge-base integration and concurrency | Linux execution covered the shared fixtures and real PostgreSQL lock observers, including insert-first and delete-first KB races, case-insensitive duplicate create and rename races, scoped lists and UUID preservation, role rechecks, cross-workspace isolation, audit rollback, and session, Origin and CSRF guards. |
+| Frontend | ESLint, TypeScript, all **four Vitest tests**, and the Vite production build passed. The build emitted `dist/index.html`. |
+| Cleanup and log review | The runner removed its disposable PostgreSQL container, network and volume. GitHub reported zero uploaded artifacts. Scanning the full archive found no matches for checked local credentials, raw session or CSRF values, credential-bearing database URLs, unmasked runner credential assignments or GitHub tokens. |
+
+P2.4 is complete. Carry the hosted evidence and P2.5 roadmap into the first approved frontend checkpoint.
+
+## P2.5.1 frontend foundation local acceptance — 2026-12-07
+
+Verified `feat/phase-2-user-journey` at `788b9d3`. Intake showed an empty index, the three expected unstaged documentation edits, and no whitespace errors.
+
+| Check | Actual outcome |
+| --- | --- |
+| Dependency preflight | npm metadata confirmed the three exact MIT pins and their Node, React and TypeScript ranges. npm's bulk advisory lookup found no matches on the approved versions. An isolated lock resolution followed by npm audit reported zero advisories for the resolved tree before project installation. Native Node 24.23.0 and bundled npm 11.21.3 installed the lock with scripts disabled. [React Router security advisories](https://github.com/remix-run/react-router/security/advisories) |
+| Type generation | Regeneration from the saved OpenAPI JSON matched the committed declaration candidate byte for byte. A temporary schema with a changed property type failed the drift check. The check is included in the shared local and hosted entry point. |
+| Client, routes and query state | Vitest covered all 15 request mappings, typed responses, safe status and error handling, empty 204, cancellation and late response rejection, scoped query keys, no automatic retries, and the three public render paths. The four existing health cases passed. |
+| Native Windows browser | Installed Microsoft Edge with an isolated temporary profile verified the landing and health routes, direct links and unknown-path recovery, no horizontal scrolling at 320, 390 and 1280 px, keyboard skip link with a visible 2 px ring, focus transfer, and keyboard activation of the mobile navigation. The dashboard reported both services operational with the native API running, then API unavailable and database unverified after stopping only the temporary API. |
+| Complete local CI | `.\.venv\Scripts\python.exe scripts/verify.py` exited 0. Passed pip check, Ruff lint and formatting on 32 files, backend OpenAPI, **130 Pytest cases in 97.88 seconds**, locked npm install, frontend type drift, ESLint, TypeScript, **22 Vitest tests**, and Vite production build. The build emitted 295.55 kB JavaScript before gzip and 93.27 kB gzipped. |
+| Resources | The original PostgreSQL container stayed healthy with `anchorkb_postgres-data` mounted. Verification used the existing disposable test fixtures and the read-only health checks. No schema, dependency changes outside the three approved pins and their resolved transitives, paid service, or browser installation was required. |
+
+P2.5.1 local acceptance is complete. Git review and hosted verification are pending.
+
+### P2.5.1 resumed checkout verification
+
+- Verified the existing `feat/phase-2-user-journey` checkout at `788b9d3` with an empty index and the same 22 checkpoint paths. The implementation and earlier acceptance evidence were already present.
+- Reused the installed dependencies. Bundled npm 11.21.3 validated the full dependency tree. All 244 installed package versions checked matched the lockfile, including the three approved pins and their runtime or development classifications. The lockfile advisory audit reported zero findings.
+- Reran every check from `scripts/verify.py` with an installed-tree check in place of the previously verified clean npm installation. All **130 Pytest tests** passed in 117.38 seconds. Ruff, backend OpenAPI, generated TypeScript drift, ESLint, TypeScript, **22 Vitest tests** and the production build passed. Temporary type generation was byte-identical and the changed-schema fixture was rejected.
+- Repeated native Edge verification at 320, 390 and 1280 px, including keyboard focus, the skip link, mobile navigation, route recovery and healthy and stopped-API dashboard states. The minimum contrast across seven size-independent text and status color pairs was 5.91:1.
+- Credential-value and whitespace checks passed on all 22 paths. The frontend source scan found no browser credential storage or console logging. PostgreSQL retained its original healthy container, volume, and revision `001_initial`. The database count check found no disposable test databases.

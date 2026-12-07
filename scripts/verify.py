@@ -44,7 +44,7 @@ def main() -> None:
     npm = npm_command()
     run(frontend, *npm, "--version")
     run(frontend, *npm, "ci", "--ignore-scripts", "--no-audit", "--no-fund")
-    for task in ("lint", "typecheck", "test", "build"):
+    for task in ("api:check", "lint", "typecheck", "test", "build"):
         run(frontend, *npm, "run", task)
 
 
