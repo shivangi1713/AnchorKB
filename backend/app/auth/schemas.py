@@ -1,26 +1,31 @@
 from datetime import datetime
+from typing import Annotated
 from uuid import UUID
 
 from email_validator import EmailNotValidError, validate_email
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, SecretStr
+
+
+def normalize_email(value: str) -> str:
+    try:
+        address = validate_email(value.strip(), check_deliverability=False)
+    except EmailNotValidError:
+        raise ValueError("Invalid email address") from None
+    return address.normalized.lower()
+
+
+AccountEmail = Annotated[
+    str,
+    Field(min_length=1, max_length=320, json_schema_extra={"format": "email"}),
+    AfterValidator(normalize_email),
+]
 
 
 class Credentials(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, hide_input_in_errors=True)
 
-    email: str = Field(
-        min_length=1, max_length=320, json_schema_extra={"format": "email"}
-    )
+    email: AccountEmail
     password: SecretStr = Field(min_length=12, max_length=128)
-
-    @field_validator("email")
-    @classmethod
-    def normalize_email(cls, value: str) -> str:
-        try:
-            address = validate_email(value.strip(), check_deliverability=False)
-        except EmailNotValidError:
-            raise ValueError("Invalid email address") from None
-        return address.normalized.lower()
 
 
 class UserPublic(BaseModel):

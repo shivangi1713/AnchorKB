@@ -1,10 +1,24 @@
 from uuid import UUID
 
-from sqlalchemy import Engine, func, insert, select, true, update
+from sqlalchemy import Connection, Engine, func, insert, select, true, update
 
 from ..models import AuditLog
 from .schemas import WorkspaceData
-from .scope import memberships, resolve_scope, workspaces
+from .scope import WorkspaceScope, memberships, resolve_scope, workspaces
+
+
+def record_audit(
+    connection: Connection, scope: WorkspaceScope, action: str, resource_id: UUID
+) -> None:
+    connection.execute(
+        insert(AuditLog.__table__).values(
+            workspace_id=scope.workspace_id,
+            actor_id=scope.user_id,
+            action=action,
+            resource_id=resource_id,
+            outcome="success",
+        )
+    )
 
 
 def list_workspaces(
@@ -71,13 +85,5 @@ def rename_workspace(
             .mappings()
             .one()
         )
-        connection.execute(
-            insert(AuditLog.__table__).values(
-                workspace_id=scope.workspace_id,
-                actor_id=scope.user_id,
-                action="workspace.rename",
-                resource_id=scope.workspace_id,
-                outcome="success",
-            )
-        )
+        record_audit(connection, scope, "workspace.rename", scope.workspace_id)
         return WorkspaceData(**workspace, role=scope.role)
