@@ -70,3 +70,21 @@ class MemberListResponse(BaseModel):
     data: list[MemberData]
     page: WorkspacePage
     request_id: UUID
+
+
+class KnowledgeBaseData(BaseModel):
+    id: UUID
+    workspace_id: UUID
+    name: str
+    created_at: datetime
+
+
+class KnowledgeBaseResponse(BaseModel):
+    data: KnowledgeBaseData
+    request_id: UUID
+
+
+class KnowledgeBaseListResponse(BaseModel):
+    data: list[KnowledgeBaseData]
+    page: WorkspacePage
+    request_id: UUID

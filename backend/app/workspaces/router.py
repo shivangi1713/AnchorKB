@@ -5,8 +5,10 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 
 from ..auth.router import AuthenticatedSession, CurrentSession, require_csrf
 from ..errors import error_responses
-from . import members, service
+from . import knowledge_bases, members, service
 from .schemas import (
+    KnowledgeBaseListResponse,
+    KnowledgeBaseResponse,
     MemberEnrollment,
     MemberListResponse,
     MemberResponse,
@@ -152,5 +154,85 @@ def remove_member(
 ) -> Response:
     members.remove_member(
         request.app.state.engine, workspace_id, session.user.id, user_id
+    )
+    return Response(status_code=204)
+
+
+@router.get(
+    "/{workspace_id}/kbs",
+    operation_id="knowledgeBaseList",
+    responses=error_responses(401, 404, 422, 429, 503),
+)
+def list_knowledge_bases(
+    request: Request,
+    workspace_id: UUID,
+    session: AuthenticatedSession,
+    offset: PageOffset = 0,
+    limit: PageLimit = 25,
+) -> KnowledgeBaseListResponse:
+    data, total = knowledge_bases.list_knowledge_bases(
+        request.app.state.engine,
+        workspace_id,
+        session.user.id,
+        offset=offset,
+        limit=limit,
+    )
+    return KnowledgeBaseListResponse(
+        data=data,
+        page=WorkspacePage(limit=limit, offset=offset, total=total),
+        request_id=request.state.request_id,
+    )
+
+
+@router.post(
+    "/{workspace_id}/kbs",
+    status_code=201,
+    operation_id="knowledgeBaseCreate",
+    responses=error_responses(401, 403, 404, 409, 422, 429, 503),
+)
+def create_knowledge_base(
+    request: Request,
+    workspace_id: UUID,
+    body: WorkspaceInput,
+    session: WorkspaceMutationSession,
+) -> KnowledgeBaseResponse:
+    data = knowledge_bases.create_knowledge_base(
+        request.app.state.engine, workspace_id, session.user.id, body.name
+    )
+    return KnowledgeBaseResponse(data=data, request_id=request.state.request_id)
+
+
+@router.patch(
+    "/{workspace_id}/kbs/{kb_id}",
+    operation_id="knowledgeBaseRename",
+    responses=error_responses(401, 403, 404, 409, 422, 429, 503),
+)
+def rename_knowledge_base(
+    request: Request,
+    workspace_id: UUID,
+    kb_id: UUID,
+    body: WorkspaceInput,
+    session: WorkspaceMutationSession,
+) -> KnowledgeBaseResponse:
+    data = knowledge_bases.rename_knowledge_base(
+        request.app.state.engine, workspace_id, session.user.id, kb_id, body.name
+    )
+    return KnowledgeBaseResponse(data=data, request_id=request.state.request_id)
+
+
+@router.delete(
+    "/{workspace_id}/kbs/{kb_id}",
+    status_code=204,
+    operation_id="knowledgeBaseDelete",
+    responses=error_responses(401, 403, 404, 409, 422, 429, 503),
+)
+def delete_knowledge_base(
+    request: Request,
+    workspace_id: UUID,
+    kb_id: UUID,
+    session: WorkspaceMutationSession,
+) -> Response:
+    knowledge_bases.delete_knowledge_base(
+        request.app.state.engine, workspace_id, session.user.id, kb_id
     )
     return Response(status_code=204)
