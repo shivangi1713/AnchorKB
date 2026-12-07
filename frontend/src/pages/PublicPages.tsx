@@ -26,8 +26,8 @@ export function Overview() {
       <section className="availability" aria-labelledby="availability-heading">
         <h2 id="availability-heading">What’s available</h2>
         <dl className="availability-list">
-          <div><dt>In this preview</dt><dd>Check live API and database health.</dd></div>
-          <div><dt>Implemented in the API</dt><dd>Authentication, workspace administration, and knowledge-base management.</dd></div>
+          <div><dt>Available here</dt><dd>Create an account, manage your session, and check live system health.</dd></div>
+          <div><dt>Implemented in the API</dt><dd>Workspace administration and knowledge-base management.</dd></div>
           <div><dt>Planned</dt><dd>Document ingestion, hybrid search, and answers with citations.</dd></div>
         </dl>
       </section>
