@@ -384,7 +384,10 @@ def test_waiting_rename_rechecks_membership_after_lock(client, remove):
                 headers=headers,
                 json={"name": "Concurrent rename"},
             )
-            with engine.connect() as observer:
+            # Poll a fresh PostgreSQL activity snapshot on each iteration.
+            with engine.connect().execution_options(
+                isolation_level="AUTOCOMMIT"
+            ) as observer:
                 deadline = monotonic() + 1.5
                 while monotonic() < deadline:
                     if observer.scalar(

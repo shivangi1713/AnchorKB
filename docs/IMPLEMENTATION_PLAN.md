@@ -38,7 +38,7 @@ Complete. PR #6 merged the authentication implementation and PR #7 merged the CS
 
 ### P2.2 — Workspace creation and authorization scope
 
-E05–E07 passed local acceptance on `feat/workspace-scope`. Reused revision `001_initial`, the runtime role and the existing authenticated session and CSRF dependencies. No migration or new dependency was required. The Git checkpoint is pending. [Acceptance evidence](TEST_REPORT.md)
+Complete. E05–E07 passed local and hosted acceptance. PR #8 merged the implementation at `759e624`, and hosted run #4 passed in 1 minute 14 seconds. [Acceptance evidence](TEST_REPORT.md) · [Hosted run #4](https://github.com/shivangi1713/AnchorKB/actions/runs/47662183159)
 
 - **Scope and prerequisites.** TSK03–TSK04, R02 and R17, P0, 5–8 h. Depends on P2.1. Add workspace scope dependencies, repository, service, router, tests and OpenAPI changes.
 - **Database.** Use `workspaces`, `memberships` and `audit_logs`. Create the workspace and first admin membership in one transaction. Scope reads through membership and record successful workspace updates atomically.
@@ -46,17 +46,19 @@ E05–E07 passed local acceptance on `feat/workspace-scope`. Reused revision `00
 - **Frontend.** Define the list, create, rename and workspace picker states for P2.5. The UI will derive permissions from the returned role.
 - **Security.** Validate the 2–100 character name. Resolve scope using the authenticated user and workspace UUID before any tenant resource lookup. Recheck scope in write transactions. Apply Origin, CSRF and the default authenticated rate limit of 60 requests per minute per user. Audit IDs, action and outcome without sensitive payloads.
 - **Tests and acceptance.** Verify atomic creation and rollback on membership failure, empty and paginated lists, a caller seeing only their workspaces, admin rename, audit writes, 403 for insufficient role, 404 for a foreign workspace, and session or CSRF rejection. Cover the applicable T02 and T25 cases with two workspaces.
-- **Git checkpoint.** `feat/workspace-scope` · `feat(workspaces): add creation and scoped access`.
+- **Git checkpoint.** `feat/workspace-scope` · `feat(workspaces): add workspace creation and authorization scope`.
 
 ### P2.3 — Membership administration
 
+E08–E11 passed local acceptance on `feat/workspace-memberships` using revision `001_initial`. The existing membership key, role constraint, normalized unique email, audit table and workspace-owner conversation index with dependent-row cascades support the feature. The milestone uses the existing dependencies and local infrastructure. Git checkpoint and hosted verification are pending. [Verification evidence](TEST_REPORT.md)
+
 - **Scope and prerequisites.** TSK04, R02–R03 and R17, P0, 6–9 h. Depends on P2.2. Extend the workspace service and router with member administration, transaction and concurrency tests, and OpenAPI changes.
-- **Database.** Use `users`, `memberships`, `workspaces`, `audit_logs` and `conversations`. Lock the workspace row for membership writes and the last-admin check. On removal, delete only the affected user's conversations in that workspace in the same transaction, using existing cascades for derived rows.
+- **Database.** Use `users`, `memberships`, `workspaces`, `audit_logs` and `conversations`. For each mutation use the workspace-first protocol from ADR-008, recheck the actor’s current role after acquiring the lock, then inspect the target membership and check for a remaining admin before demoting or removing an admin. Commit the membership change and successful, sanitized audit event together. On removal, delete only conversations matching both the workspace and target owner in the same transaction, using existing cascades for messages, citations and feedback. Roll back the membership and conversation changes if audit insertion fails.
 - **API.** E08 `GET W/members` returns 200 paginated members. E09 `POST W/members` accepts email and role and returns 201, 404 for an absent registered account, or 409 for an existing membership. E10 `PATCH W/members/{user_id}` accepts a role and returns 200, or 409 if the workspace would lose its last admin. E11 `DELETE W/members/{user_id}` returns 204, with the same last-admin conflict rule. All four routes require admin access. Membership responses include user ID, email, role and creation time.
 - **Frontend.** Define the admin member list, add-by-email, role editor, remove confirmation and last-admin feedback for P2.5.
-- **Security.** Check admin authority before account lookup and scope all membership operations. Expose email lookup only through admin enrollment. Keep unrelated workspace access and sessions intact on removal. Apply the shared mutation guards and write sanitized audit events.
-- **Tests and acceptance.** T03, T04 and applicable T25 cases cover concurrent admin demotion or removal, self-removal, missing and duplicate accounts, foreign workspace and user IDs, manager or member denial, and audit behavior. A removed account immediately loses access to the affected workspace while retaining access to another workspace. Only its conversations in the removed workspace are deleted.
-- **Git checkpoint.** `feat/workspace-memberships` · `feat(workspaces): add membership administration`.
+- **Security.** Check admin authority before account lookup. Use the same email normalization as registration, and keep account lookup inside the authorized enrollment route. Scope target lookups by both IDs and member rows and totals to the same workspace and authorized view. Preserve unrelated workspace access and sessions on removal. Apply the existing session guard to all four routes and Origin and CSRF checks to mutations. Audit the workspace ID, actor ID, target user ID, action and outcome.
+- **Tests and acceptance.** On disposable PostgreSQL, cover T02, T03, T04 and the membership portion of T25. Verify pagination with tied timestamps, each role, concurrent duplicate enrollment, self-demotion and self-removal with and without a second admin, simultaneous admin demotion or removal, actor authorization after waiting for the workspace lock, and 401/403/404 boundaries using two workspaces. Verify successful audit writes and rollback on audit failure, including restoration of removed conversations and their dependent rows. A removed account loses access to the affected workspace and retains access elsewhere. Run local CI and verify the OpenAPI snapshot and native HTTP behavior.
+- **Git checkpoint.** `feat/workspace-memberships` · `feat(workspaces): add membership administration and last-admin protection`.
 
 ### P2.4 — Knowledge-base management
 

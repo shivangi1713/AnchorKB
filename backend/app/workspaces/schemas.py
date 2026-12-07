@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
+from ..auth.schemas import AccountEmail
+
 WorkspaceRole = Literal["admin", "manager", "member"]
 
 
@@ -38,5 +40,33 @@ class WorkspacePage(BaseModel):
 
 class WorkspaceListResponse(BaseModel):
     data: list[WorkspaceData]
+    page: WorkspacePage
+    request_id: UUID
+
+
+class MemberRoleInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, hide_input_in_errors=True)
+
+    role: WorkspaceRole
+
+
+class MemberEnrollment(MemberRoleInput):
+    email: AccountEmail
+
+
+class MemberData(BaseModel):
+    user_id: UUID
+    email: str
+    role: WorkspaceRole
+    created_at: datetime
+
+
+class MemberResponse(BaseModel):
+    data: MemberData
+    request_id: UUID
+
+
+class MemberListResponse(BaseModel):
+    data: list[MemberData]
     page: WorkspacePage
     request_id: UUID

@@ -240,4 +240,41 @@ P2.1 hosted acceptance is complete. The fresh dotenv startup failure from run #2
 
 The first focused run found that sharing a cookie jar across synthetic logins revoked the earlier session as designed. The fixtures now isolate those login sessions, and all 20 focused tests pass.
 
-P2.2 local acceptance is complete. The Git checkpoint and any hosted CI are pending.
+P2.2 local acceptance is complete.
+
+### P2.2 merge and hosted CI preflight
+
+- Verified PR #8 merged `b34ab1f00f20b3c2c87ebdebc6145246884e42f1` from `feat/workspace-scope` at base `ac72152` as `759e624131b421d5b365b36a3cbad8ebd94a3597`. Git and GitHub agree on 16 files, 1,185 insertions and 13 deletions. Local `main`, `origin/main`, and the live GitHub `main` ref matched, with a clean index and working tree at intake. [PR #8](https://github.com/shivangi1713/AnchorKB/pull/8)
+- Verified the repository is public and the merged `AnchorKB checks` workflow is manual-only. Its public-repository guard, standard Ubuntu 24.04 runner, read-only checkout, package-manager cache opt-out and lack of artifact steps meet the owner’s zero-additional-cost requirement. The unchanged runner generator creates fresh database credentials without printing them or populating the blank CSRF setting. The seven CSRF regression cases remain in the suite. [Workflow](https://github.com/shivangi1713/AnchorKB/actions/workflows/ci.yml) · [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+- The GitHub Actions API returned zero runs for the merge SHA at preflight. The owner approved hosted verification and manually dispatched run #4 on `main`.
+
+### P2.2 hosted acceptance — 2026-12-06
+
+Codex verified run #4, attempt 1, and inspected the complete authenticated log archive. The run succeeded in **1 minute 14 seconds** on `main` at `759e624131b421d5b365b36a3cbad8ebd94a3597`. [Hosted run #4](https://github.com/shivangi1713/AnchorKB/actions/runs/47662183159) · [Job logs](https://github.com/shivangi1713/AnchorKB/actions/runs/47662183159/job/146121998156)
+
+| Check | Actual outcome |
+| --- | --- |
+| Ubuntu and locked dependencies | The standard runner used Ubuntu 24.04.5, CPython 3.11.9, Node 24.23.0 and npm 11.21.3. The hash-checked Python wheel install passed, including Argon2id bindings. The locked npm install and `pip check` passed. |
+| Fresh dotenv and disposable PostgreSQL | The normal generator created the runner dotenv with three fresh database credentials. The workflow supplied no CSRF key. The pinned PostgreSQL 17 and pgvector 0.8.7 container became healthy, which required an authenticated extension check. Disposable migration tests passed with the backend suite. |
+| Backend and coverage | Ruff lint passed, 26 files were already formatted, and OpenAPI matched. The hosted quiet run reported **68 passed in 14.65 seconds** with no skips or deselections. Local collection on the same commit confirmed 20 workspace and seven CSRF configuration cases. The workspace cases cover scoped pagination, atomic creation and rollback, admin-only rename, audit rollback, concurrent demotion and removal rechecks, cross-workspace isolation, and Origin and CSRF rejection. The fresh dotenv test covers liveness 200 and unconfigured authentication 503. |
+| Frontend | ESLint and TypeScript passed, all **four Vitest tests** passed, and the Vite production build generated `dist/index.html`. |
+| Cleanup and log review | The cleanup step removed the runner container, network and volume. GitHub reported zero uploaded artifacts. The complete log scan found no matches for checked local credentials, raw session cookies or CSRF tokens, unmasked runner credential assignments, credential-bearing database URLs or GitHub tokens. |
+
+P2.2 is complete. The hosted evidence and P2.3 preflight notes are ready to carry forward into the next approved feature checkpoint.
+
+## P2.3 membership administration local acceptance — 2026-12-07
+
+Codex verified `feat/workspace-memberships` at `759e624` with an empty index and the three expected unstaged documentation changes at intake. Test writes used synthetic fixtures in disposable PostgreSQL databases migrated to `001_initial`.
+
+| Check | Actual outcome |
+| --- | --- |
+| E08 pagination and authorization | Scoped rows, total and tied-timestamp order passed, including an out-of-range page. A deterministic test confirmed that an in-flight list uses a consistent snapshot through a concurrent demotion and the next list returns 403. |
+| E09–E11 and transaction integrity | All three roles, normalized email, duplicate and missing account outcomes, role change, last-admin guard, valid self-removal, and sanitized success audits passed. Injected audit failure rolled back enrollment, role change, and removal, including deleted conversations and their message, citation and feedback rows. Successful removal preserved the account, active session, source data and other workspace access. |
+| Concurrency and access controls | Blocked requests were observed using PostgreSQL lock metadata. Concurrent duplicate enrollment produced one membership and audit. Concurrent self-demotions, removals and mixed requests left one admin. All three mutations rechecked actor removal or demotion after the workspace lock. Two-workspace tests verified the 401, 403 and 404 boundaries, Origin and CSRF rejection and no leak on foreign lookups. |
+| Complete local CI | `.\.venv\Scripts\python.exe scripts/verify.py` exited 0. `pip check`, Ruff lint and format on 28 files, OpenAPI, ESLint, TypeScript, all **97 Pytest cases** in 60.31 seconds, all **four Vitest tests** and Vite production build passed. Pytest included all 68 existing tests and 29 new membership cases. Existing OpenAPI operations and shared schemas matched the previous snapshot. |
+| Native HTTP and safe output | Uvicorn on Windows loopback with a separate, migrated disposable database passed E08–E11 using real registration, login, cookies, and CSRF. Verified duplicate and last-admin 409, cross-workspace 404, and preserved session after removal. Workspace responses and captured logs had no tested synthetic secrets. |
+| Cleanup and development database | The original container and volume remained healthy. PostgreSQL 17.12 and pgvector 0.8.7 remained at revision `001_initial`, with zero users, sessions, workspaces, memberships, conversations or audit rows in development. The runtime role retained membership CRUD and could not create in the schema. Zero disposable test databases remained. |
+
+The initial concurrency runs exposed a stale PostgreSQL activity snapshot in the test observer, including one prior workspace rename regression case during the first full CI run. Both observers now poll in autocommit to acquire a fresh view. The API authorization and lock assertions still run. The final full suite passed. [PostgreSQL statistics behavior](https://www.postgresql.org/docs/17/monitoring-stats.html)
+
+P2.3 local acceptance is complete. Git review and hosted verification are pending.

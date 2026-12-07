@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- P2.3 adds admin-only member listing, enrollment of registered accounts, role updates, and removal with workspace-scoped conversation cleanup. Membership writes enforce last-admin protection and commit their audit events atomically. [Membership API](LOCAL_BACKEND.md#workspace-membership-api)
 - P2.2 adds membership-scoped workspace listing, atomic workspace creation with a first admin, and admin-only renaming with audit records. [Workspace plan](IMPLEMENTATION_PLAN.md#p22--workspace-creation-and-authorization-scope)
 - Fix fresh dotenv startup when the optional CSRF key is empty. Authentication returns 503 until a valid key is configured.
 - P2.1 adds registration, Argon2id password hashing, database-backed login and logout, session cookies, CSRF protection and auth rate limits. [Backend runbook](LOCAL_BACKEND.md)

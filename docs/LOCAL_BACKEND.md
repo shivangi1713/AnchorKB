@@ -74,6 +74,26 @@ Use the same-origin development proxy and the session cookie issued by login. Re
 
 Missing or invalid sessions return 401. A non-member receives 404 for a targeted workspace. A member with insufficient role receives 403. Names are trimmed and must contain 2–100 characters. For disposable API, transaction and isolation tests, run `..\.venv\Scripts\python.exe -m pytest tests/test_workspaces.py -q` from the backend directory.
 
+### Workspace membership API
+
+Use `/api/v1/workspaces/{workspace_id}/members` with the workspace ID returned by the workspace API. All four routes require the workspace's admin role. Writes use the same Origin and CSRF rules as workspace creation and renaming.
+
+| Request relative to the members path | Result |
+| --- | --- |
+| `GET ?offset=0&limit=25` | 200 with the scoped member list and total. The maximum page size is 100. Order is membership creation time descending, then user UUID ascending. |
+| `POST` with `{"email":"analyst@northstar.example","role":"member"}` | 201 for an existing registered account. Email is normalized as in registration. An absent account gives 404 and duplicate enrollment gives 409. |
+| `PATCH /{user_id}` with `{"role":"manager"}` | 200 with the updated membership. Demoting the last admin gives 409. |
+| `DELETE /{user_id}` | Empty 204. Removing the last admin gives 409. The removed user's conversations in this workspace are deleted with the membership. |
+
+Roles are `admin`, `manager`, and `member`. Each membership response exposes the user's ID, normalized email, role and membership creation time. A 404 can also mean the workspace or target membership is outside the caller's scope. A 403 can indicate an insufficient role or invalid Origin or CSRF on a write. Each successful mutation writes an audit event in the same transaction. The removed account retains its session and its other workspace memberships.
+
+Run the membership tests from the backend directory. They create, migrate and dispose of a separate PostgreSQL database on the existing loopback container.
+
+```powershell
+Set-Location -LiteralPath 'D:\resume_project\AnchorKB\backend'
+..\.venv\Scripts\python.exe -m pytest -q -ra --tb=short tests/test_memberships.py
+```
+
 ## Verify Node for the frontend
 
 Install the Windows x64 MSI for Node.js 24.23.0 LTS, with npm and PATH integration enabled. Leave the optional native build tools unchecked. Open a fresh PowerShell after installation and confirm the expected versions. [Official Node.js release](https://nodejs.org/en/blog/release/v24.23.0)
