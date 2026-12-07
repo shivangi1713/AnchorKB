@@ -277,4 +277,40 @@ Codex verified `feat/workspace-memberships` at `759e624` with an empty index and
 
 The initial concurrency runs exposed a stale PostgreSQL activity snapshot in the test observer, including one prior workspace rename regression case during the first full CI run. Both observers now poll in autocommit to acquire a fresh view. The API authorization and lock assertions still run. The final full suite passed. [PostgreSQL statistics behavior](https://www.postgresql.org/docs/17/monitoring-stats.html)
 
-P2.3 local acceptance is complete. Git review and hosted verification are pending.
+P2.3 local acceptance is complete.
+
+### P2.3 merge and hosted CI preflight
+
+- Verified that PR #9 merged `0a2bd6f10f8a01a43653e09cb68abf1215a91f91` from `feat/workspace-memberships` at base `759e624` as `c0e27c37893454e414a0067982ca75921d215b87`. Git and GitHub agree on 14 files, 1,794 insertions and 37 deletions. Local `main`, `origin/main` and live GitHub `main` matched, with a clean index and working tree at intake. [PR #9](https://github.com/shivangi1713/AnchorKB/pull/9)
+- Verified the repository is public and the merged manual workflow uses one standard `ubuntu-24.04` runner, a public-repository guard, read-only checkout, and no dependency caching or artifact upload. The workflow, dotenv generator, blank optional CSRF setting, and CSRF regression coverage are unchanged. Local collection at the merge SHA found 97 cases, including 29 membership cases and seven CSRF configuration cases. [Workflow](https://github.com/shivangi1713/AnchorKB/blob/c0e27c37893454e414a0067982ca75921d215b87/.github/workflows/ci.yml) · [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+- Both corrected lock observers poll PostgreSQL in autocommit, which avoids reusing a transaction's `pg_stat_activity` snapshot. The same PostgreSQL image and driver pins apply on Ubuntu. The observer still requires PostgreSQL to report real blockers before the tests release the workspace lock. The hosted run will verify timing on Ubuntu. [PostgreSQL activity statistics](https://www.postgresql.org/docs/17/monitoring-stats.html)
+- The Actions API returned zero runs for the merge SHA at preflight. The owner approved the hosted check and manually dispatched run #5 on `main`.
+
+### P2.3 hosted acceptance — 2026-12-07
+
+Codex inspected all files in the authenticated log archive for run #5, attempt 1. The runner checked out `c0e27c37893454e414a0067982ca75921d215b87` on `main` and completed successfully in **1 minute 29 seconds**. [Hosted run #5](https://github.com/shivangi1713/AnchorKB/actions/runs/47752604408) · [Job logs](https://github.com/shivangi1713/AnchorKB/actions/runs/47752604408/job/146408666356)
+
+| Check | Actual outcome |
+| --- | --- |
+| Runner and locked dependencies | Standard Ubuntu 24.04.5 runner, CPython 3.11.9, Node 24.23.0 and npm 11.21.3. Hash-verified Python installation passed, including Argon2 bindings. The locked npm install and `pip check` passed. |
+| Fresh dotenv and database | The existing generator created the fresh runner dotenv with three database credentials. The optional CSRF key stayed empty. The pinned PostgreSQL and pgvector container passed the authenticated extension health check. |
+| Backend and coverage | Ruff lint passed, 28 files were already formatted, and the OpenAPI snapshot matched. The quiet run reported **97 Pytest passes in 18.60 seconds**, with zero skips or deselections. Local collection at the same commit identified 29 membership cases, seven CSRF regression cases, and 61 other regression cases. The membership cases cover scoped pagination and enrollment, role changes and removal, actual lock waits with concurrent last-admin protection and authorization rechecks, conversation cascades and preservation of other resources, audit rollback, cross-workspace isolation, and session, Origin and CSRF guards. The PostgreSQL lock observers passed on Ubuntu. |
+| Frontend | ESLint, TypeScript and all **four Vitest tests** passed. Vite produced `dist/index.html`. |
+| Cleanup and log review | The runner removed its disposable database container, network and volume. GitHub reported zero uploaded artifacts. The full archive scan found no matches for tested local credentials, runner credential assignments, raw cookies or CSRF values, credential-bearing database URLs or GitHub tokens. |
+
+P2.3 is complete. Carry the hosted evidence and P2.4 preflight notes into the next approved feature checkpoint.
+
+## P2.4 knowledge-base management local acceptance — 2026-12-07
+
+Codex verified `feat/knowledge-bases` at `c0e27c3` with an empty index and the three expected unstaged documentation edits. Tests used synthetic accounts and document metadata in disposable PostgreSQL databases migrated to `001_initial`.
+
+| Check | Actual outcome |
+| --- | --- |
+| Listing and permissions | All three workspace roles could list scoped rows and totals. Tests verified tied timestamps, empty and out-of-range pages, and a consistent authorization and data snapshot across a concurrent membership removal. Admin and manager writes passed. Member and foreign workspace denials, foreign KB UUIDs, session, Origin and CSRF checks passed. |
+| Names, locking and audit | Tested strict name validation, case-insensitive duplicates within a workspace, same names in independent workspaces, stable UUIDs on rename, and concurrent create/create and create/rename conflicts. All writes rechecked a demoted or removed manager after workspace lock acquisition. Each successful mutation produced its audit event. Injected audit failures rolled back create, rename and delete. |
+| Empty deletion and ingestion races | Empty deletion returned 204. Documents in each of the five states blocked deletion with 409 and were preserved. PostgreSQL confirmed an actual lock wait in both delete/insert orderings. Insert-first returned 409 and kept the document. Delete-first returned 204 and the delayed insert failed with the expected composite FK violation. |
+| Complete local CI | `.\.venv\Scripts\python.exe scripts/verify.py` exited 0. `pip check`, Ruff lint and formatting on 32 files, OpenAPI verification, locked npm install, ESLint, TypeScript, **130 Pytest tests** in 146.94 seconds (97 existing and 33 new), all **four Vitest tests**, and the Vite production build passed. The exported snapshot preserved all previous paths and components and added E12–E15 with their response and authentication contracts. |
+| Native HTTP and safe output | Uvicorn on Windows loopback passed E12–E15 using real synthetic registration and login. Confirmed scope, duplicate 409, member and CSRF 403, UUID preservation, and an empty 204. Checked responses and captured logs for the generated passwords, session tokens and CSRF secrets. No matches were found. |
+| Cleanup and Git | The development container and volume remained healthy on PostgreSQL 17.12 with pgvector 0.8.7 at revision `001_initial`. The runtime role retained KB CRUD rights. Zero KBs, documents and audits were present in development, and no disposable databases remained. The 14 checkpoint files passed whitespace and credential-value checks. |
+
+The membership and knowledge-base suites share the existing autocommit lock observer and disposable fixture helpers. Existing membership assertions are intact and passed in the full suite. P2.4 local acceptance is complete. Git review and hosted verification are pending.

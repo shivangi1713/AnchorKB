@@ -94,6 +94,26 @@ Set-Location -LiteralPath 'D:\resume_project\AnchorKB\backend'
 ..\.venv\Scripts\python.exe -m pytest -q -ra --tb=short tests/test_memberships.py
 ```
 
+### Knowledge-base API
+
+Use `/api/v1/workspaces/{workspace_id}/kbs` with the session cookie from login. Send the configured Origin and `X-CSRF-Token` on writes. Any workspace member can list knowledge bases. Admins and managers can write.
+
+| Request relative to the knowledge-base path | Result |
+| --- | --- |
+| `GET ?offset=0&limit=25` | 200 with workspace-scoped rows and total. The maximum page size is 100. Order is creation time descending, then UUID ascending. |
+| `POST` with `{"name":"Runbooks"}` | 201 with the new knowledge base. A case-insensitive duplicate in the same workspace returns 409. |
+| `PATCH /{kb_id}` with `{"name":"Platform runbooks"}` | 200 with the same UUID and updated name. A conflicting name returns 409. |
+| `DELETE /{kb_id}` | Empty 204 for an empty knowledge base. A document in any state prevents deletion and returns 409. |
+
+Names are trimmed and must contain 2–100 characters. A member without write permission receives 403. An absent or foreign workspace or knowledge-base UUID receives 404. Keep only status codes and request IDs in shared troubleshooting output.
+
+Run the knowledge-base tests in the native environment using a disposable PostgreSQL database. The focused suite includes two transactions racing a KB delete against a document metadata insert.
+
+```powershell
+Set-Location -LiteralPath 'D:\resume_project\AnchorKB\backend'
+..\.venv\Scripts\python.exe -m pytest -q -ra --tb=short tests/test_knowledge_bases.py
+```
+
 ## Verify Node for the frontend
 
 Install the Windows x64 MSI for Node.js 24.23.0 LTS, with npm and PATH integration enabled. Leave the optional native build tools unchecked. Open a fresh PowerShell after installation and confirm the expected versions. [Official Node.js release](https://nodejs.org/en/blog/release/v24.23.0)
