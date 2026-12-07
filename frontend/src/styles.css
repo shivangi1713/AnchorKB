@@ -1,9 +1,157 @@
 @import "tailwindcss" source(none);
 @source "./";
 
+@theme {
+  --color-brand: #1d4ed8;
+  --color-brand-hover: #1e40af;
+  --color-ink: #172033;
+  --color-secondary: #475569;
+  --color-canvas: #f8fafc;
+  --color-surface: #fff;
+  --color-line: #cbd5e1;
+  --color-soft-blue: #eff6ff;
+  --color-success: #166534;
+  --color-warning: #92400e;
+  --color-error: #b91c1c;
+  --radius-control: 0.5rem;
+}
+
 @layer base {
+  body {
+    margin: 0;
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: system-ui, sans-serif;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
   :focus-visible {
-    outline: 2px solid #1d4ed8;
+    outline: 2px solid var(--color-brand);
     outline-offset: 3px;
+  }
+
+  h1, h2 { line-height: 1.2; font-weight: 650; }
+  h1 { font-size: 1.5rem; letter-spacing: -0.025em; }
+  h2 { font-size: 1.125rem; }
+}
+
+@layer components {
+  .app-shell { min-height: 100vh; }
+  .app-main { min-width: 0; }
+  .app-main:focus { outline: none; }
+
+  .skip-link {
+    position: fixed;
+    z-index: 2;
+    top: 0.75rem;
+    left: 0.75rem;
+    transform: translateY(-160%);
+    padding: 0.625rem 0.875rem;
+    border-radius: var(--radius-control);
+    background: var(--color-brand);
+    color: var(--color-surface);
+  }
+  .skip-link:focus { transform: none; }
+
+  .sidebar {
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-line);
+    padding: 1rem;
+  }
+  .sidebar-header, .service-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .brand, .nav-link, .button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-weight: 650;
+    border-radius: var(--radius-control);
+  }
+  .brand { font-size: 1.0625rem; letter-spacing: -0.025em; }
+  .brand-mark, .icon-tile, .menu-toggle {
+    display: grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: none;
+    place-items: center;
+    border-radius: var(--radius-control);
+  }
+  .brand-mark { background: var(--color-brand); color: var(--color-surface); }
+  .icon-tile { background: var(--color-soft-blue); color: var(--color-brand); }
+  .menu-toggle { width: 2.75rem; height: 2.75rem; border: 1px solid var(--color-line); cursor: pointer; }
+  .menu-toggle:hover { background: var(--color-canvas); }
+  .primary-nav { display: none; gap: 0.25rem; margin-top: 0.75rem; }
+  .primary-nav[data-open="true"] { display: grid; }
+  .nav-link { min-height: 2.75rem; padding: 0.625rem 0.75rem; color: var(--color-secondary); }
+  .nav-link:hover { background: var(--color-canvas); }
+  .nav-link[aria-current="page"] { background: var(--color-soft-blue); color: var(--color-brand-hover); }
+
+  .page { width: 100%; max-width: 72rem; margin-inline: auto; padding: clamp(1rem, 4.5vw, 4rem); }
+  .hero { display: grid; gap: 1.5rem; padding-block: clamp(0.75rem, 3vw, 2.5rem) 2.5rem; }
+  .hero-content h1 { max-width: 15ch; font-size: clamp(2rem, 5vw, 3.5rem); letter-spacing: -0.045em; }
+  .hero-content > p { max-width: 44ch; margin-block: 1rem 1.5rem; color: var(--color-secondary); }
+  .hero-panel, .panel, .health-summary, .availability-list {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+    padding: clamp(1rem, 2.4vw, 1.5rem);
+  }
+  .hero-panel { align-self: center; }
+  .structure-list { margin-top: 1rem; }
+  .structure-list li { display: flex; align-items: center; gap: 0.75rem; padding-block: 0.75rem; }
+  .structure-list li + li { border-top: 1px solid var(--color-line); }
+  .structure-list p, .availability-list dd, .missing-page p { color: var(--color-secondary); }
+  .availability h2 { margin-bottom: 1rem; }
+  .availability-list { display: grid; gap: 1rem; }
+  .availability-list dt { font-weight: 650; margin-bottom: 0.25rem; }
+
+  .button { min-height: 2.75rem; padding: 0.625rem 0.875rem; justify-content: center; cursor: pointer; }
+  .button-primary { background: var(--color-brand); color: var(--color-surface); }
+  .button-primary:hover { background: var(--color-brand-hover); }
+  .button-secondary { border: 1px solid var(--color-line); background: var(--color-surface); }
+  .button-secondary:hover:not(:disabled) { background: var(--color-soft-blue); }
+  .button:disabled { cursor: wait; color: var(--color-secondary); }
+  .page-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; }
+  .page-heading p, .missing-page p { margin-block: 0.5rem 1rem; color: var(--color-secondary); }
+  .page-heading p { margin-bottom: 0; }
+  .health-summary { display: flex; align-items: start; gap: 0.75rem; margin-block: 1.5rem 1rem; }
+  .health-summary p + p { margin-top: 0.25rem; }
+  .health-summary[data-healthy="true"] { border-color: #a7dcbc; background: #f0fdf4; color: var(--color-success); }
+  .service-grid { display: grid; gap: 1rem; }
+  .service-card { min-width: 0; }
+  .service-card h2 { margin-top: 1rem; }
+  .service-card p { margin-top: 0.375rem; color: var(--color-secondary); }
+  .service-card .service-endpoint {
+    border-top: 1px solid var(--color-line);
+    padding-top: 0.75rem;
+    margin-top: 1rem;
+    font: 0.8125rem/1.5 ui-monospace, monospace;
+    overflow-wrap: anywhere;
+  }
+  .status-badge { border-radius: 1rem; background: #f1f5f9; color: var(--color-secondary); padding: 0.25rem 0.625rem; font-size: 0.8125rem; font-weight: 650; }
+  .status-badge[data-status="healthy"] { background: #dcfce7; color: var(--color-success); }
+  .status-badge[data-status="unavailable"] { background: #fef2f2; color: var(--color-error); }
+  .status-badge[data-status="unknown"] { background: #fffbeb; color: var(--color-warning); }
+  .last-checked { margin-top: 1rem; color: var(--color-secondary); font-size: 0.875rem; }
+
+  @media (min-width: 40rem) {
+    .service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @media (min-width: 48rem) {
+    .app-shell { display: grid; grid-template-columns: 14rem minmax(0, 1fr); }
+    .sidebar { padding: 1.5rem; border-right: 1px solid var(--color-line); border-bottom: 0; }
+    .menu-toggle { display: none; }
+    .primary-nav { display: grid; margin-top: 2rem; }
+    .availability-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+  }
+
+  @media (min-width: 64rem) {
+    .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 0.75fr); gap: 2rem; align-items: center; }
   }
 }

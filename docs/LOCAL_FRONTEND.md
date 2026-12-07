@@ -1,6 +1,6 @@
 # Frontend and CI on Windows
 
-The system health page calls the FastAPI liveness and readiness endpoints at `/api/v1/health/live` and `/api/v1/health/ready`. The database card reports the API's authenticated PostgreSQL and pgvector readiness result. Vite forwards the same-origin `/api/` requests to the loopback API. Keep the frontend origin at `http://localhost:5173` for development CORS.
+The public overview is at `/` and the system health page is at `/health`. The health page calls the FastAPI liveness and readiness endpoints at `/api/v1/health/live` and `/api/v1/health/ready`. The database card reports the API's authenticated PostgreSQL and pgvector readiness result. Vite forwards the same-origin `/api/` requests to the loopback API. Keep the frontend origin at `http://localhost:5173` for development CORS.
 
 ## Install and start
 
@@ -19,7 +19,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Frontend locked install failed' }
 
 Expect Node `v24.23.0`, npm `11.21.3`, and Vite's URL `http://localhost:5173/`. PowerShell's `npm.cmd` shim may delegate to user-installed npm 11.1.0. The direct CLI path uses the bundled version without changing PATH. The lockfile pins React 19.3.1, Vite 7.3.8, TypeScript 5.9.3, Tailwind 4.3.5, Vitest 4.1.12 and ESLint 10.16.0.
 
-Open [the dashboard](http://localhost:5173/). With both dependencies available, expect two **Operational** cards and a last-checked timestamp. **Refresh status** runs both checks again. If the API returns its readiness 503, the database card shows **Unavailable**. If the API cannot provide a valid readiness response, the database is **Unverified**.
+Open [the overview](http://localhost:5173/) and follow **View system health** or open [system health](http://localhost:5173/health) directly. With both dependencies available, expect two **Operational** cards and a last-checked timestamp. **Refresh status** runs both checks again. If the API returns its readiness 503, the database card shows **Unavailable**. If the API cannot provide a valid readiness response, the database is **Unverified**. Check keyboard access using Tab, then activate **Skip to content** with Enter. On narrow screens use **Open navigation** to reveal the links. An unknown URL offers **Back to overview**.
 
 Keep Vite's default backend target of `http://127.0.0.1:8000` for normal development. For another loopback API port, copy the frontend's `.env.example` to `frontend/.env.local`, change `ANCHORKB_API_PROXY_TARGET`, and restart Vite. The target variable is read only by Vite's server configuration. Keep database settings in the separate, ignored repository-root `.env`; browser requests use relative URLs. For schema setup and revision checks, follow the [migration runbook](LOCAL_MIGRATIONS.md).
 
@@ -32,9 +32,23 @@ Set-Location -LiteralPath 'D:\resume_project\AnchorKB'
 .\.venv\Scripts\python.exe scripts\verify.py
 ```
 
-The script checks Python dependencies, Ruff lint and formatting, OpenAPI snapshot parity and Pytest. It then uses the bundled npm CLI for a fresh locked frontend install, lint, type check, Vitest and production build. Migration tests create and clean up disposable databases on the running PostgreSQL container. The live backend test queries the selected database without writing data.
+The script checks Python dependencies, Ruff lint and formatting, OpenAPI snapshot parity and Pytest. It then uses the bundled npm CLI for a fresh locked frontend install, API type drift check, lint, type check, Vitest and production build. Migration tests create and clean up disposable databases on the running PostgreSQL container. The live backend test queries the selected database without writing data.
 
-The frontend build writes `frontend/dist`. For a local browser check, run `& $node $npm run preview` in the frontend directory, then open [the preview](http://localhost:4173/). For a deployed build, serve the static files and proxy `/api/` to FastAPI on the same origin.
+## Generate and check API types
+
+Use the agreed npm binary from the frontend directory. If an approved backend contract changes, refresh `docs/openapi.json` with the backend exporter before regenerating and reviewing the TypeScript declarations.
+
+```powershell
+Set-Location -LiteralPath 'D:\resume_project\AnchorKB\frontend'
+$node = 'C:\Program Files\nodejs\node.exe'
+$npm = 'C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js'
+& $node $npm run api:generate
+& $node $npm run api:check
+```
+
+The generator writes `src/api/schema.d.ts`. The check exits nonzero on drift and runs through `scripts/verify.py` locally and in hosted CI. The typed client in `src/api/client.ts` supports E01–E15. P2.5.1 connects only the existing health probes to the UI.
+
+The frontend build writes `frontend/dist`. For a local browser check, run `& $node $npm run preview` in the frontend directory, then open [the preview](http://localhost:4173/). For a deployed build, serve static files with an SPA fallback for UI routes and proxy `/api/` to FastAPI on the same origin.
 
 To repeat from a clean source tree after the feature has a commit, export that exact commit into a separate empty folder with `git archive`, create a new `.venv`, and install the locked development requirements. Use an isolated database with pgvector and the project role grants for live verification. Never copy working-tree dependency or build directories into the clean source tree.
 
