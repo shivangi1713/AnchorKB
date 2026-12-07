@@ -350,7 +350,7 @@ Verified `feat/phase-2-user-journey` at `788b9d3`. Intake showed an empty index,
 | Complete local CI | `.\.venv\Scripts\python.exe scripts/verify.py` exited 0. Passed pip check, Ruff lint and formatting on 32 files, backend OpenAPI, **130 Pytest cases in 97.88 seconds**, locked npm install, frontend type drift, ESLint, TypeScript, **22 Vitest tests**, and Vite production build. The build emitted 295.55 kB JavaScript before gzip and 93.27 kB gzipped. |
 | Resources | The original PostgreSQL container stayed healthy with `anchorkb_postgres-data` mounted. Verification used the existing disposable test fixtures and the read-only health checks. No schema, dependency changes outside the three approved pins and their resolved transitives, paid service, or browser installation was required. |
 
-P2.5.1 local acceptance is complete. Git review and hosted verification are pending.
+P2.5.1 local acceptance is complete.
 
 ### P2.5.1 resumed checkout verification
 
@@ -359,3 +359,39 @@ P2.5.1 local acceptance is complete. Git review and hosted verification are pend
 - Reran every check from `scripts/verify.py` with an installed-tree check in place of the previously verified clean npm installation. All **130 Pytest tests** passed in 117.38 seconds. Ruff, backend OpenAPI, generated TypeScript drift, ESLint, TypeScript, **22 Vitest tests** and the production build passed. Temporary type generation was byte-identical and the changed-schema fixture was rejected.
 - Repeated native Edge verification at 320, 390 and 1280 px, including keyboard focus, the skip link, mobile navigation, route recovery and healthy and stopped-API dashboard states. The minimum contrast across seven size-independent text and status color pairs was 5.91:1.
 - Credential-value and whitespace checks passed on all 22 paths. The frontend source scan found no browser credential storage or console logging. PostgreSQL retained its original healthy container, volume, and revision `001_initial`. The database count check found no disposable test databases.
+
+### P2.5.1 merge and hosted CI preflight
+
+- Verified PR #11 merged `a9c65510fae3ad0d99251c33eade49a485e10a4d` from `feat/phase-2-user-journey` at base `788b9d3` as `b6342a4836cb4702b68e7280ff637d7d117dd70c`. Git and GitHub agree on 22 files, 2,925 insertions and 158 deletions. Local `main`, `origin/main` and GitHub's live `main` ref matched, with a clean index and working tree at intake. [PR #11](https://github.com/shivangi1713/AnchorKB/pull/11)
+- The public repository's unchanged manual-only workflow uses one standard Ubuntu 24.04 runner with a public-visibility guard, read-only checkout and no paid services, dependency caches or artifact uploads. The merge retains the existing dotenv generator, blank optional CSRF field, Compose image, Python lockfiles and backend tests. Local collection found 130 backend tests, including seven CSRF configuration regressions. [Merged workflow](https://github.com/shivangi1713/AnchorKB/blob/b6342a4836cb4702b68e7280ff637d7d117dd70c/.github/workflows/ci.yml) · [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+- Verified that the three approved npm pins are integrity-locked and compatible with Node 24.23.0, React 19.3.1 and TypeScript 5.9.3 per published metadata. The lockfile includes the Linux x64 Vite and Tailwind binaries. The shared script runs a clean `npm ci`, then `api:check` against the saved OpenAPI snapshot and committed declarations. Both OpenAPI checks passed locally at the merge. Linux execution is pending.
+- GitHub returned zero runs for the merge at preflight. The owner approved hosted verification and manually dispatched run #7 on `main`. Native Edge results were verified separately on Windows.
+
+### P2.5.1 hosted acceptance — 2026-12-07
+
+Reviewed all 14 files in the authenticated log archive. GitHub metadata and the runner checkout confirmed `b6342a4836cb4702b68e7280ff637d7d117dd70c` on `main`. Run #7 passed on attempt 1 in **1 minute 41 seconds**. [Hosted run #7](https://github.com/shivangi1713/AnchorKB/actions/runs/47829246437) · [Job logs](https://github.com/shivangi1713/AnchorKB/actions/runs/47829246437/job/146663487412)
+
+| Check | Actual outcome |
+| --- | --- |
+| Ubuntu and dependency installation | Ubuntu 24.04.5, CPython 3.11.9, Node 24.23.0 and npm 11.21.3. Hash-locked Python wheels and `pip check` passed. Clean `npm ci` installed 237 packages in 3 seconds. The install log reports the aggregate. The manifest and lockfile confirm `react-router@7.18.7`, `@tanstack/react-query@5.108.6` and `openapi-typescript@7.13.0`. The generator printed its pinned version. |
+| PostgreSQL and backend | Fresh dotenv generation and the authenticated PostgreSQL 17 and pgvector health check passed. Ruff lint passed and all 32 checked files were formatted. **130 Pytest tests passed in 23.92 seconds**, with zero skips or deselections. Collection at the same merge confirmed the seven CSRF configuration cases. |
+| OpenAPI and generated types | Backend snapshot verification and hosted `openapi-typescript --check` both passed. Independent regeneration at the merge on Windows reproduced the committed declarations byte for byte. The earlier isolated changed-schema test verified that drift fails the check. |
+| Frontend automation and build | **22 Vitest tests passed** across four files. The 13 client tests include one test covering all 15 E01–E15 mappings, HTTP error normalization, bodyless 204 responses, CSRF headers, cancellation and rejection of late results. The other suites passed four health, three route-rendering and two query-scope cases. ESLint, TypeScript and the Vite production build passed. |
+| Native browser evidence | The separate Windows Edge acceptance at 320, 390 and 1280 px covered keyboard navigation, responsive layout, route recovery and live dashboard states. The Ubuntu workflow ran the automated frontend checks. |
+| Cleanup and credential review | The runner removed its disposable PostgreSQL container, network and volume. GitHub reported zero uploaded artifacts. The full archive scan found zero matches for checked local credentials, credential-bearing database URLs, unmasked runner secrets, raw session or CSRF values, and GitHub credentials. |
+
+P2.5.1 is complete. Its hosted evidence is carried into the authentication frontend checkpoint.
+
+## P2.5.2 authentication UI local acceptance
+
+Verified `feat/frontend-auth` at `b6342a4836cb4702b68e7280ff637d7d117dd70c`. The index was empty and three P2.5.1 verification records were already modified when work began.
+
+| Check | Actual outcome |
+| --- | --- |
+| Shared Windows CI checks | Ran `scripts/verify.py` with a process-local substitution of `npm ls --all --silent` for the already-installed locked npm tree. `pip check`, Ruff lint and format (32 files), backend OpenAPI and **130 Pytest tests** passed. The backend suite ran for 140.09 seconds. Bundled npm 11.21.3 passed the generated API type check, ESLint, TypeScript, Vitest and the Vite production build. No install was needed. |
+| Frontend automated tests | **59 Vitest tests** across seven files, including all 22 existing tests and 37 new cases. New coverage includes validation and exact password preservation, safe return targets, auth-aware navigation, duplicate submission prevention, retryable errors, session generation and cancellation, cookie write ordering, cache clearing, and confirmed and uncertain logout. |
+| Native Windows Edge and PostgreSQL | The installed Edge browser used a temporary profile, temporary Vite and FastAPI processes, and a disposable PostgreSQL database migrated to `001_initial`. Verified signed-out account-route protection, labeled forms and keyboard validation, registration redirect, duplicate enrollment feedback, rejection of a trimmed password, sign-in with the original password, rate limiting, authenticated reload, session expiry, confirmed logout, and recovery after API and logout network failures. Verified sign-in, registration and account layouts at 320, 390 and 1280 px. |
+| Browser race and storage | With the actual login request delayed, **Cancel sign-in** locked the account view. The delayed request returned HTTP 200, then the frontend revoked that browser session and returned to sign-in with no session cookie. A simulated logout network failure hid account data until retry succeeded. Confirmed the HttpOnly and SameSite=Lax cookie attributes, empty localStorage and sessionStorage, and no session cookie available to JavaScript. |
+| Cleanup and repository exclusions | The successful Edge checks removed their disposable database and stopped their temporary services. One earlier probe lost its cleanup connection. The marked fixture had no active connections and was removed separately. The final check found zero disposable databases. Development `anchorkb` remained at `001_initial` with zero users and sessions on the same healthy `anchorkb_postgres-data` volume. Root and frontend local env files, dependencies and build artifacts are Git-ignored. |
+
+Local acceptance is complete. Hosted Actions verification for this feature is pending after the owner reviews and merges the checkpoint.

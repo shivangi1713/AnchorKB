@@ -1,6 +1,9 @@
 export const routes = {
   home: '/',
   health: '/health',
+  register: '/register',
+  login: '/login',
+  account: '/account',
 } as const
 
 export const publicNavigation = [

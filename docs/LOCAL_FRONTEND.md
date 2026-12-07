@@ -23,6 +23,17 @@ Open [the overview](http://localhost:5173/) and follow **View system health** or
 
 Keep Vite's default backend target of `http://127.0.0.1:8000` for normal development. For another loopback API port, copy the frontend's `.env.example` to `frontend/.env.local`, change `ANCHORKB_API_PROXY_TARGET`, and restart Vite. The target variable is read only by Vite's server configuration. Keep database settings in the separate, ignored repository-root `.env`; browser requests use relative URLs. For schema setup and revision checks, follow the [migration runbook](LOCAL_MIGRATIONS.md).
 
+## Verify registration and sign-in
+
+Configure the backend's local CSRF key and exact public origin as described in the [backend runbook](LOCAL_BACKEND.md). The standard Vite origin is `http://localhost:5173`. Using `127.0.0.1` in the browser or changing the port changes the origin. Backend registration is enabled by default in development and disabled by default in production. Use synthetic accounts and a disposable migrated PostgreSQL database for browser acceptance. Serve production authentication over HTTPS with `ANCHORKB_PUBLIC_ORIGIN` set to the exact external origin.
+
+1. Open [Create an account](http://localhost:5173/register). Use a synthetic email address and a password of 12–128 characters. Successful registration takes you to sign-in. An existing email shows a field error. The password field clears when the request is submitted.
+2. Open [Your account](http://localhost:5173/account) while signed out. It redirects to sign-in. Sign in, reload the account page, and check that the account returns after the session check. The account page shows the current user's email and creation date.
+3. Choose **Sign out**. Private content disappears immediately. Confirmed sign-out returns to sign-in. If sign-out cannot be confirmed, keep the page open and use **Retry sign-out**. A full reload checks the actual server session through E03. An unavailable API shows a session-check error and a retry action.
+4. On both forms, use Tab and Enter to submit, verify focus moves to the first invalid field, and check the layout at 320, 390 and 1280 px. When inspecting DevTools, keep credential values, request bodies, CSRF responses and cookie values out of screenshots and shared logs.
+
+The browser manages the HttpOnly session cookie. The app keeps the CSRF value in memory and clears user-scoped query data and pending private reads on sign-out or an identity change. FastAPI remains responsible for authentication, authorization, Origin and CSRF checks.
+
 ## Run the local CI equivalent
 
 With the database container healthy and the locked backend dependencies installed:
@@ -46,7 +57,7 @@ $npm = 'C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js'
 & $node $npm run api:check
 ```
 
-The generator writes `src/api/schema.d.ts`. The check exits nonzero on drift and runs through `scripts/verify.py` locally and in hosted CI. The typed client in `src/api/client.ts` supports E01–E15. P2.5.1 connects only the existing health probes to the UI.
+The generator writes `src/api/schema.d.ts`. The check exits nonzero on drift and runs through `scripts/verify.py` locally and in hosted CI. The typed client in `src/api/client.ts` supports E01–E15. The frontend uses the health probes and E01–E04 for the authentication pages.
 
 The frontend build writes `frontend/dist`. For a local browser check, run `& $node $npm run preview` in the frontend directory, then open [the preview](http://localhost:4173/). For a deployed build, serve static files with an SPA fallback for UI routes and proxy `/api/` to FastAPI on the same origin.
 
@@ -67,5 +78,7 @@ After merge and separate owner approval, confirm the repository is still public 
 | API liveness check failed | Confirm Uvicorn is running, then use `curl.exe -i http://localhost:5173/api/v1/health/live` to check the proxy. |
 | Database readiness check failed | Run `docker compose ps db` from the root and check the FastAPI readiness log using its request ID. |
 | Browser blocks a direct API request | Use the same-origin Vite proxy. For direct development probes, only `http://localhost:5173` is allowed. |
+| Registration or sign-in is unavailable | Check the backend CSRF configuration, the exact public origin and whether registration is enabled. Restart the API after a configuration change. |
+| Session check or sign-out cannot be confirmed | Check API liveness through Vite, then use the retry action on the page. Share the status code or request ID if you need help. |
 
 Stop Vite and Uvicorn with **Ctrl+C** in their own terminals.

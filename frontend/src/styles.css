@@ -139,6 +139,32 @@
   .status-badge[data-status="unknown"] { background: #fffbeb; color: var(--color-warning); }
   .last-checked { margin-top: 1rem; color: var(--color-secondary); font-size: 0.875rem; }
 
+  .auth-panel { display: grid; gap: 1.25rem; max-width: 30rem; margin-inline: auto; }
+  .auth-panel header p, .auth-panel > p, .auth-field p { color: var(--color-secondary); }
+  .auth-panel header p, .auth-panel [role="alert"] h1 + p { margin-top: 0.5rem; }
+  .auth-panel form { display: grid; gap: 1rem; }
+  .auth-panel > .button, .auth-panel form > .button { justify-self: start; }
+  .auth-field { display: grid; gap: 0.375rem; }
+  .auth-field label, .account-panel dt { font-weight: 650; }
+  .auth-field input {
+    width: 100%;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-secondary);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+  }
+  .auth-field input[aria-invalid="true"] { border-color: var(--color-error); }
+  .auth-field p { font-size: 0.875rem; }
+  .auth-field .field-error, .auth-error { color: var(--color-error); }
+  .auth-feedback { border-radius: var(--radius-control); padding: 0.75rem; background: #f0fdf4; }
+  .auth-panel > .auth-feedback { color: var(--color-success); }
+  .auth-error { background: #fef2f2; }
+  .text-link { color: var(--color-brand-hover); text-decoration: underline; text-underline-offset: 0.2em; }
+  .account-panel dd { margin-block: 0.25rem 1rem; color: var(--color-secondary); overflow-wrap: anywhere; }
+  .account-panel dd:last-child { margin-bottom: 0; }
+
   @media (min-width: 40rem) {
     .service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }

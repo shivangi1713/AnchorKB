@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { Icon } from '../components/Icon'
 import { publicNavigation, routes } from './routes'
+import { useAuth } from './AuthProvider'
 
 export function AppShell() {
   const location = useLocation()
+  const { session, state } = useAuth()
   const main = useRef<HTMLElement>(null)
   const previousPath = useRef(location.pathname)
   const [openMenuPath, setOpenMenuPath] = useState<string | null>(null)
@@ -40,6 +42,26 @@ export function AppShell() {
               {label}
             </NavLink>
           ))}
+          {state.kind === 'signed-out' && (
+            <>
+              <NavLink className="nav-link" to={routes.login} onClick={() => setOpenMenuPath(null)}>Sign in</NavLink>
+              <NavLink className="nav-link" to={routes.register} onClick={() => setOpenMenuPath(null)}>Create account</NavLink>
+            </>
+          )}
+          {state.kind === 'authenticated' && (
+            <NavLink className="nav-link" to={routes.account} onClick={() => setOpenMenuPath(null)}>Account</NavLink>
+          )}
+          {state.kind === 'restore-error' && (
+            <NavLink className="nav-link" to={routes.login} onClick={() => setOpenMenuPath(null)}>Check session</NavLink>
+          )}
+          {state.kind === 'signing-in' && (
+            <button className="nav-link" type="button" onClick={() => { setOpenMenuPath(null); void session?.logout() }}>
+              Cancel sign-in
+            </button>
+          )}
+          {state.kind === 'logout-error' && (
+            <NavLink className="nav-link" to={routes.account} onClick={() => setOpenMenuPath(null)}>Finish sign-out</NavLink>
+          )}
         </nav>
       </aside>
       <main id="main-content" className="app-main" ref={main} tabIndex={-1}>
