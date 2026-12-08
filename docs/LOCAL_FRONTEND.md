@@ -54,6 +54,15 @@ Use the native Vite and FastAPI setup above with a migrated disposable database 
 3. Choose a different role next to a member, select **Change role**, and confirm. Test Escape and focus restoration before confirming. Choose **Remove** to review the workspace conversation deletion notice. The server rejects changes that would remove the last administrator.
 4. Use separate synthetic accounts to verify manager and member settings denial, admin self-demotion, and self-removal. After self-removal, the workspace picker remains available under the same signed-in account. If a write times out, use **Refresh members** to check what committed before attempting another change.
 
+## Verify knowledge-base management
+
+Use a migrated disposable database and synthetic accounts. Open a workspace and select **Knowledge bases**. A verified member can view the name and creation date of each KB. Administrators and managers also see the create, rename and delete controls.
+
+1. Verify the order and total. With more than 25 KBs, use **Next** and **Previous**, then reload a later page to confirm the URL restores it.
+2. Create a knowledge base with a trimmed name of 2–100 characters. Submit the same name using different letter case to verify the conflict message. Rename the original and confirm that its name changes in the list.
+3. Open **Delete**, check that the dialog identifies the KB, and use Escape to return focus to the trigger. Confirm deletion of an empty KB. For a KB with a synthetic document in the disposable database, verify the conflict message and the retained row.
+4. Check member read-only access, the loss of controls after demotion, and the unavailable-workspace view after membership removal. Verify keyboard interaction and a long name at 320, 390 and 1280 px. After an uncertain write, use **Refresh knowledge bases** before submitting again.
+
 ## Run the local CI equivalent
 
 With the database container healthy and the locked backend dependencies installed:

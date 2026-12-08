@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- P2.5.5 adds workspace knowledge-base listing for members and create, rename and empty-only deletion for managers and administrators. [Frontend runbook](LOCAL_FRONTEND.md#verify-knowledge-base-management)
 - P2.5.4 adds administrator-only membership listing, existing-account enrollment, role changes and removal to workspace settings. The UI refreshes permissions and clears privileged data when access changes. [Frontend runbook](LOCAL_FRONTEND.md#verify-membership-administration)
 - P2.5.3 adds a paginated workspace dashboard, a membership-verified workspace switcher and admin-only rename settings. Sign-in opens the workspace dashboard by default. [Frontend runbook](LOCAL_FRONTEND.md#verify-workspace-management)
 - P2.5.2 adds registration, sign-in, session restoration, and the protected account page. Sign-out clears private data immediately and offers recovery if server revocation cannot be confirmed. [Frontend runbook](LOCAL_FRONTEND.md#verify-registration-and-sign-in)

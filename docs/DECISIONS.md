@@ -112,3 +112,9 @@ Use the session controller's authenticated abort signal plus the query cancellat
 Keep member data under the authenticated user and workspace member query prefix. Mount membership administration inside administrator settings and pause it while the workspace scope is being rechecked. Scope the duplicate-write guard to one authenticated generation and workspace. Recheck E05 after an authorization failure before telling an administrator that a target account or membership is missing.
 
 A successful self-demotion or removal clears member pages and updates the original workspace scope immediately, including if the caller has switched workspaces. Refresh E05 before showing the summary after demotion. Self-removal returns an active settings view to the picker with its account session intact. The API keeps responsibility for role checks, last-admin protection and workspace conversation deletion.
+
+## ADR-015 — Knowledge-base UI scope and conflict handling
+
+Keep KB list pages under the authenticated user and workspace KB query prefix. The E05 gate supplies membership and role. E12 results must identify the same workspace. Scope the write guard to the authenticated generation and workspace. A late write can invalidate its original scope for the next read. It cannot patch rows or show feedback in a different view.
+
+Use E13 and E14 conflicts for name uniqueness. E15 determines empty-only deletion using the existing transaction and row locks. Its conflict leaves the list row in place and explains that the KB contains documents. Revalidate E05 after 403 or 404 before restoring write controls or presenting target-specific recovery.

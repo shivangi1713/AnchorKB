@@ -227,6 +227,11 @@
   .members-table th, .members-table td { padding: 0.625rem; vertical-align: top; }
   .members-table thead, .members-table tbody tr { border-bottom: 1px solid var(--color-line); }
   .member-email { overflow-wrap: anywhere; min-width: 0; }
+  .kb-name { overflow-wrap: anywhere; min-width: 0; }
+  .kb-table { table-layout: fixed; }
+  .kb-table th:nth-child(2) { width: 9rem; }
+  .kb-table th:nth-child(3) { width: 13rem; }
+  .kb-panel .page-heading { align-items: center; }
   .member-row-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: start; }
   .member-remove { color: var(--color-error); }
   .member-dialog { width: min(30rem, calc(100% - 2rem)); margin: auto; }
