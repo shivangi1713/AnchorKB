@@ -394,4 +394,46 @@ Verified `feat/frontend-auth` at `b6342a4836cb4702b68e7280ff637d7d117dd70c`. The
 | Browser race and storage | With the actual login request delayed, **Cancel sign-in** locked the account view. The delayed request returned HTTP 200, then the frontend revoked that browser session and returned to sign-in with no session cookie. A simulated logout network failure hid account data until retry succeeded. Confirmed the HttpOnly and SameSite=Lax cookie attributes, empty localStorage and sessionStorage, and no session cookie available to JavaScript. |
 | Cleanup and repository exclusions | The successful Edge checks removed their disposable database and stopped their temporary services. One earlier probe lost its cleanup connection. The marked fixture had no active connections and was removed separately. The final check found zero disposable databases. Development `anchorkb` remained at `001_initial` with zero users and sessions on the same healthy `anchorkb_postgres-data` volume. Root and frontend local env files, dependencies and build artifacts are Git-ignored. |
 
-Local acceptance is complete. Hosted Actions verification for this feature is pending after the owner reviews and merges the checkpoint.
+Local acceptance is complete.
+
+### P2.5.2 merge and hosted CI preflight — 2026-12-07
+
+- Verified that PR #12 merged implementation `70f92f8f868c64f2de85a85e259bdf129fdab661` from `feat/frontend-auth` at base `b6342a4` as `995719f63916fa5af1d768c8092b5e7ae7acc98d`. Git and GitHub agree on 18 files, 972 insertions and 8 deletions. Local `main`, `origin/main` and the live GitHub `main` ref matched. The index and working tree were clean at intake. [PR #12](https://github.com/shivangi1713/AnchorKB/pull/12)
+- The repository is public. The merged workflow is still manual-only with a public visibility guard, one standard `ubuntu-24.04` job, read-only checkout, and fresh runner-local PostgreSQL credentials. It configures no paid service, dependency cache, or artifact upload. The backend, pinned Compose image, dotenv generator, Python and npm locks, typed API client, generated bindings, and shared verification script were unchanged by the merge. [Merged workflow](https://github.com/shivangi1713/AnchorKB/blob/995719f63916fa5af1d768c8092b5e7ae7acc98d/.github/workflows/ci.yml) · [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+- Reran Vitest with the verbose reporter at the merge. All **59 tests** passed in seven files on Windows. The three added suites cover auth form rules, auth-route rendering and session lifecycle. The native Edge verification and delayed-login evidence above are separate from hosted automation.
+- GitHub returned zero workflow runs for the merge at preflight. The owner approved manual dispatch on `main`. [AnchorKB checks](https://github.com/shivangi1713/AnchorKB/actions/workflows/ci.yml)
+
+### P2.5.2 hosted acceptance
+
+The GitHub run metadata and both runner checkouts independently confirmed `995719f63916fa5af1d768c8092b5e7ae7acc98d` on `main`. Both runs were manually dispatched and succeeded on attempt 1. Start times below are in IST (UTC+05:30).
+
+| Run | Start | Duration | Outcome |
+| --- | --- | --- | --- |
+| [#8](https://github.com/shivangi1713/AnchorKB/actions/runs/47890275665) | 2026-12-07 23:54:39 | 1 min 33 s | Initial hosted acceptance. 130 Pytest in 20.04 s and 59 Vitest in 1.06 s. [Job log](https://github.com/shivangi1713/AnchorKB/actions/runs/47890275665/job/146878359750) |
+| [#9](https://github.com/shivangi1713/AnchorKB/actions/runs/47984832956) | 2026-12-08 09:43:06 | 1 min 35 s | Additional verification of the same merge. 130 Pytest in 20.65 s and 59 Vitest in 1.10 s. [Job log](https://github.com/shivangi1713/AnchorKB/actions/runs/47984832956/job/147202637870) |
+
+| Check | Actual outcome in both runs |
+| --- | --- |
+| Runner and locked installation | Standard Ubuntu 24.04.5 runner, Python 3.11.9, Node 24.23.0 and npm 11.21.3. Hash-verified Python wheel installation and `pip check` passed. Clean `npm ci --ignore-scripts --no-audit --no-fund` installed 237 packages. |
+| PostgreSQL and backend | Fresh dotenv generation succeeded. The pinned PostgreSQL 17 container passed its authenticated runtime-role pgvector health check. **130 Pytest tests** passed with no reported skips or deselections. The merged suite includes migration verification and session, Origin, CSRF, and fresh dotenv regressions. Ruff lint and format checks passed on 32 files. |
+| Auth UI coverage | **59 Vitest tests** passed across seven files. The 37 auth cases comprise 21 session tests, seven route tests and nine form tests. The merged tests cover validation, exact passwords, auth success and failure, duplicate submissions, safe return paths, protected content, session restoration and expiry, stale-generation rejection, serialized login and logout, private request cancellation, cache cleanup and uncertain logout recovery. |
+| Contract, tooling and build | Backend OpenAPI parity, generated TypeScript drift, ESLint and TypeScript passed. The production Vite build succeeded in 914 ms in each run. |
+| Cleanup and review | Each runner removed its disposable PostgreSQL container, network and volume. GitHub reported zero uploaded artifacts. Both complete combined job logs contained 608 lines. Run #9 also supplied copies split by step. Review found no discrepancies in checks or outcomes, and scans found no matching local secret values, credential-bearing database URLs, raw session or CSRF values, unmasked disposable credential assignments, private keys or GitHub credentials. |
+| Native Edge evidence | The separate Windows acceptance covered 320, 390 and 1280 px. After canceling a deliberately delayed login that returned 200, the browser journey verified server-session revocation and cookie cleanup. The hosted runs executed automated tests on Ubuntu. |
+
+P2.5.2 is complete. Run #9 is repeat evidence for this checkpoint.
+
+## P2.5.3 workspace UI local acceptance
+
+Verified `feat/frontend-workspaces` at `995719f63916fa5af1d768c8092b5e7ae7acc98d` with an empty index and the three carried-forward P2.5.2 verification records unstaged.
+
+| Check | Actual outcome |
+| --- | --- |
+| Shared Windows suite | Ran the shared CI checks through `scripts/verify.py` using `npm ls --all --silent` in place of reinstalling the unchanged locked tree. `pip check`, Ruff lint and format (32 files), OpenAPI parity, and **130 Pytest cases** passed. Pytest ran for 94.50 seconds. Bundled npm 11.21.3 passed generated-type drift, ESLint, TypeScript and the production build. |
+| Frontend automated coverage | **108 Vitest cases** across ten files, 59 previous and 49 new. New cases cover workspace data and route rendering, contract validation, later-page membership scans, safe returns, cancellation, mutation ordering, error handling, and private cache cleanup. |
+| Native Windows Edge and PostgreSQL | Used an isolated Edge profile, native Vite and FastAPI processes, and a disposable PostgreSQL database migrated to `001_initial`. Verified registration and sign-in to the empty dashboard, accessible name validation, creation and server-assigned administrator role, 106 membership-scoped results, URL pagination and reload, and an authorized deep link requiring both offsets 0 and 100. |
+| Access changes and races | Verified admin rename, manager and member settings denial, and identical recovery for invalid, missing and foreign IDs. Live demotion hid the rename form and membership removal hid the workspace. A delayed E05 response was canceled during a switch. An E07 rename returned 200 after the browser switched workspaces, left the current view unchanged, and appeared in the original workspace after revalidation. |
+| Layout and session safety | Checked 320, 390 and 1280 px with a 100-character name, including keyboard validation and picker Escape with focus restoration. Verified expiration, independent membership and role after signing in as a different account, logout, cookie cleanup, and empty web storage. |
+| Cleanup and repository | Zero disposable databases remained. Development `anchorkb` stayed at `001_initial` with zero users and sessions on its existing volume. The 20 checkpoint paths passed whitespace and local credential checks. Local config, dependencies and built files are ignored. |
+
+The first shared Windows run returned 503 in `test_local_postgres_is_ready_as_restricted_runtime_role` while a native browser fixture was running. The database health check was healthy afterward. The sequential rerun passed the full suite after the browser fixture and its temporary services stopped. Hosted verification remains subject to owner approval.

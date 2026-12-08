@@ -165,6 +165,54 @@
   .account-panel dd { margin-block: 0.25rem 1rem; color: var(--color-secondary); overflow-wrap: anywhere; }
   .account-panel dd:last-child { margin-bottom: 0; }
 
+  .workspace-page, .workspace-panel, .workspace-form, .workspace-status, .workspace-list {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+  }
+  .workspace-page { gap: 1.5rem; }
+  .workspace-panel { align-content: start; }
+  .workspace-panel > .button, .workspace-status > .button { justify-self: start; }
+  .workspace-dashboard { display: grid; gap: 1rem; align-items: start; }
+  .workspace-list { gap: 0.5rem; }
+  .workspace-link {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+    padding: 0.75rem;
+    overflow-wrap: anywhere;
+  }
+  .workspace-link:hover, .workspace-link[aria-current="page"] { background: var(--color-soft-blue); }
+  .workspace-role { white-space: nowrap; }
+  .workspace-pagination, .workspace-actions, .workspace-tabs { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+  .workspace-pagination { justify-content: space-between; }
+  .workspace-pagination > div { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .workspace-pagination .button:disabled { opacity: 0.75; cursor: default; }
+  .workspace-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; align-items: start; }
+  .workspace-heading > div { min-width: 0; }
+  .workspace-heading h1 { margin-block: 0.5rem; overflow-wrap: anywhere; }
+  .workspace-picker { position: relative; min-width: 0; max-width: 100%; }
+  #workspace-picker-panel {
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+    padding: 0.75rem;
+    margin-top: 0.5rem;
+    width: min(24rem, 100%);
+    max-height: min(50vh, 24rem);
+    overflow: auto;
+    background: var(--color-surface);
+  }
+  #workspace-picker-panel .workspace-pagination { margin-top: 0.75rem; }
+  .workspace-settings { max-width: 38rem; }
+  .workspace-details dt { font-weight: 650; }
+  .workspace-details dd { margin-block: 0.25rem 1rem; color: var(--color-secondary); }
+  .workspace-details dd:last-child { margin-bottom: 0; }
+
   @media (min-width: 40rem) {
     .service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
@@ -179,5 +227,7 @@
 
   @media (min-width: 64rem) {
     .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 0.75fr); gap: 2rem; align-items: center; }
+    .workspace-dashboard { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+    #workspace-picker-panel { position: absolute; z-index: 1; right: 0; width: 24rem; box-shadow: 0 8px 24px #1720331f; }
   }
 }

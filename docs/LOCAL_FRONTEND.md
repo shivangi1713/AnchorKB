@@ -34,6 +34,17 @@ Configure the backend's local CSRF key and exact public origin as described in t
 
 The browser manages the HttpOnly session cookie. The app keeps the CSRF value in memory and clears user-scoped query data and pending private reads on sign-out or an identity change. FastAPI remains responsible for authentication, authorization, Origin and CSRF checks.
 
+## Verify workspace management
+
+Use the database, API and Vite setup above. For acceptance use synthetic accounts and a migrated disposable database. A normal sign-in opens [Your workspaces](http://localhost:5173/workspaces). A recognized protected address can be restored after sign-in. AnchorKB checks current membership again before displaying a workspace deep link.
+
+1. Create an account and sign in. Expect **No workspaces yet**. Enter a name with 2–100 characters after trimming, then select **Create workspace**. The new workspace opens with the administrator role returned by the server.
+2. Open **Workspaces** to view the membership-scoped list. At more than 25 memberships, use **Next** and **Previous**. Reload a later page and verify that its URL offset persists. In a workspace, use **Switch workspace** to choose and open another workspace. Escape closes the picker and returns focus to its button.
+3. As an administrator, open **Settings**, change the name and choose **Save name**. Verify that the name updates in the heading, picker and dashboard. Managers and members can view the summary. A direct link to settings displays access denial for these roles.
+4. Verify a direct link beyond the first membership page, an unavailable workspace, session expiry, and **Sign out**. Test keyboard navigation and long workspace names at 320, 390 and 1280 px.
+
+If a write cannot be confirmed, use **Refresh workspace data** before deciding whether to submit again. Creation has no idempotency key and workspace names can repeat. A write may finish while another workspace is open. The new workspace remains isolated, and returning to the original workspace checks its current state.
+
 ## Run the local CI equivalent
 
 With the database container healthy and the locked backend dependencies installed:

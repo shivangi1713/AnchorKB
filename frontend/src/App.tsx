@@ -8,6 +8,7 @@ import { routes } from './app/routes'
 import { HealthPage } from './pages/HealthPage'
 import { AccountPage, AuthPage, RequireAuth } from './pages/AuthPages'
 import { NotFound, Overview } from './pages/PublicPages'
+import { WorkspacesPage, WorkspaceRoute, WorkspaceSettings, WorkspaceSummary } from './features/workspaces/WorkspacePages'
 
 export function AppRoutes() {
   return (
@@ -19,6 +20,11 @@ export function AppRoutes() {
         <Route path={routes.login} element={<AuthPage mode="login" />} />
         <Route element={<RequireAuth />}>
           <Route path={routes.account} element={<AccountPage />} />
+          <Route path={routes.workspaces} element={<WorkspacesPage />} />
+          <Route path="/w/:w" element={<WorkspaceRoute />}>
+            <Route index element={<WorkspaceSummary />} />
+            <Route path="settings" element={<WorkspaceSettings />} />
+          </Route>
         </Route>
         <Route path="*" element={<NotFound />} />
       </Route>
