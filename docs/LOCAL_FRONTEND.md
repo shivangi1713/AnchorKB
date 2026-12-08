@@ -45,6 +45,15 @@ Use the database, API and Vite setup above. For acceptance use synthetic account
 
 If a write cannot be confirmed, use **Refresh workspace data** before deciding whether to submit again. Creation has no idempotency key and workspace names can repeat. A write may finish while another workspace is open. The new workspace remains isolated, and returning to the original workspace checks its current state.
 
+## Verify membership administration
+
+Use the native Vite and FastAPI setup above with a migrated disposable database and synthetic accounts. Choose a workspace you administer and open **Settings → Members**.
+
+1. Verify the member order and total. With more than 25 members, use **Next members**, then reload and check that the URL preserves the page. Check a long email address at 320, 390 and 1280 px.
+2. Enter the email of a registered account, select a role, and choose **Add member**. An absent registered account and a duplicate membership have separate messages. Enrollment uses the account already in the database.
+3. Choose a different role next to a member, select **Change role**, and confirm. Test Escape and focus restoration before confirming. Choose **Remove** to review the workspace conversation deletion notice. The server rejects changes that would remove the last administrator.
+4. Use separate synthetic accounts to verify manager and member settings denial, admin self-demotion, and self-removal. After self-removal, the workspace picker remains available under the same signed-in account. If a write times out, use **Refresh members** to check what committed before attempting another change.
+
 ## Run the local CI equivalent
 
 With the database container healthy and the locked backend dependencies installed:
@@ -54,7 +63,7 @@ Set-Location -LiteralPath 'D:\resume_project\AnchorKB'
 .\.venv\Scripts\python.exe scripts\verify.py
 ```
 
-The script checks Python dependencies, Ruff lint and formatting, OpenAPI snapshot parity and Pytest. It then uses the bundled npm CLI for a fresh locked frontend install, API type drift check, lint, type check, Vitest and production build. Migration tests create and clean up disposable databases on the running PostgreSQL container. The live backend test queries the selected database without writing data.
+The script checks Python dependencies, Ruff lint and formatting, OpenAPI snapshot parity and Pytest. It then uses the bundled npm CLI for a fresh locked frontend install, API type drift check, lint, type check, Vitest and production build. Migration tests create and clean up disposable databases on the running PostgreSQL container. The live backend test queries the selected database without writing data. Run native browser acceptance and the full CI suite sequentially on the 8 GB workstation. Before starting the suite, close the browser fixture and stop its temporary API and Vite processes.
 
 ## Generate and check API types
 

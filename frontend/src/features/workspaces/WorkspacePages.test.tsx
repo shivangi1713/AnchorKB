@@ -8,11 +8,12 @@ import { WorkspaceRoute, WorkspaceSettings, WorkspaceSummary, WorkspacesPage } f
 import type { Workspace, WorkspacePage } from './workspaceData'
 
 const { mocks } = vi.hoisted(() => ({ mocks: {
-  page: vi.fn(), scope: vi.fn(), auth: vi.fn(), refresh: vi.fn(),
+  page: vi.fn(), scope: vi.fn(), auth: vi.fn(), refresh: vi.fn(), members: vi.fn(),
 } }))
 vi.mock('./workspaceQueries', () => ({
   useWorkspaceAuth: mocks.auth, useWorkspacePage: mocks.page, useWorkspaceScope: mocks.scope,
 }))
+vi.mock('./WorkspaceMembers', () => ({ WorkspaceMembers: mocks.members }))
 
 const id = '01900100-0190-4130-8000-000000000001'
 const workspace: Workspace = { id, name: 'Workspace North', role: 'admin', created_at: '2026-01-01T00:00:00Z' }
@@ -40,6 +41,7 @@ beforeEach(() => {
   mocks.auth.mockReturnValue({ state: { user: { id }, signal: new AbortController().signal } })
   mocks.page.mockReturnValue({ data: page([]), refetch: mocks.refresh })
   mocks.scope.mockReturnValue({ isFetchedAfterMount: true, data: workspace, refetch: mocks.refresh })
+  mocks.members.mockReset().mockReturnValue(<h2>Members</h2>)
 })
 
 describe('workspace dashboard and route states', () => {
@@ -66,6 +68,7 @@ describe('workspace dashboard and route states', () => {
     expect(html).toContain('Checking workspaces')
     expect(html).not.toContain(workspace.name)
     expect(html).not.toContain('Switch workspace')
+    expect(mocks.members).not.toHaveBeenCalled()
   })
 
   it('offers missing-workspace recovery without rendering workspace data', () => {
@@ -89,6 +92,7 @@ describe('workspace dashboard and route states', () => {
     const html = render(`/w/${id}/settings`)
     expect(html).toContain('Workspace settings')
     expect(html).toContain('Save name')
+    expect(html).toContain('<h2>Members</h2>')
     expect(html).toContain('aria-controls="workspace-picker-panel"')
   })
 
@@ -98,5 +102,6 @@ describe('workspace dashboard and route states', () => {
     const html = render(`/w/${id}/settings`)
     expect(html).toContain('Settings unavailable')
     expect(html).not.toContain('Save name')
+    expect(mocks.members).not.toHaveBeenCalled()
   })
 })

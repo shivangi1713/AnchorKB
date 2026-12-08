@@ -1,11 +1,16 @@
 import { ApiError } from '../api/client'
-import { routes, workspaceIdPattern, workspacePath } from './routes'
+import { memberOffset, memberSettingsPath, routes, workspaceIdPattern, workspacePath } from './routes'
 import { workspaceListPath, workspaceOffset } from '../features/workspaces/workspaceData'
+
+export function validAccountEmail(email: string) {
+  const trimmed = email.trim()
+  return /^[^\s@]+@[^\s@]+$/u.test(trimmed) && [...trimmed].length <= 320
+}
 
 export function validateCredentials(email: string, password: string) {
   const errors: { email?: string; password?: string } = {}
   // The server owns email syntax and normalization, including international addresses.
-  if (!/^[^\s@]+@[^\s@]+$/u.test(email.trim()) || [...email.trim()].length > 320) {
+  if (!validAccountEmail(email)) {
     errors.email = 'Enter a valid email address.'
   }
   const length = [...password].length
@@ -19,9 +24,11 @@ export function safeReturnPath(target: unknown) {
   if (target === routes.workspaces || /^\/workspaces\?offset=\d+$/.test(target)) {
     return workspaceListPath(workspaceOffset(new URLSearchParams(target.split('?')[1])))
   }
-  const workspace = /^\/w\/([^/]+)(\/settings)?$/.exec(target)
+  const workspace = /^\/w\/([^/?#]+)(\/settings)?(?:\?membersOffset=(\d+))?$/.exec(target)
   if (workspace && workspaceIdPattern.test(workspace[1])) {
-    return workspacePath(workspace[1].toLowerCase(), Boolean(workspace[2]))
+    const id = workspace[1].toLowerCase()
+    if (workspace[3] !== undefined) return workspace[2] ? memberSettingsPath(id, memberOffset(new URLSearchParams('membersOffset=' + workspace[3]))) : undefined
+    return workspacePath(id, Boolean(workspace[2]))
   }
 }
 
