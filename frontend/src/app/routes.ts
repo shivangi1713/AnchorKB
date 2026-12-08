@@ -27,6 +27,11 @@ export function memberSettingsPath(id: string, offset: number) {
   return offset > 0 ? path + '?membersOffset=' + offset : path
 }
 
+export function knowledgeBasesPath(id: string, offset = 0) {
+  const path = workspacePath(id) + '/kbs'
+  return offset > 0 ? path + '?offset=' + offset : path
+}
+
 export const publicNavigation = [
   { to: routes.home, label: 'Overview' },
   { to: routes.health, label: 'System health' },

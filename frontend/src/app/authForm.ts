@@ -1,5 +1,5 @@
 import { ApiError } from '../api/client'
-import { memberOffset, memberSettingsPath, routes, workspaceIdPattern, workspacePath } from './routes'
+import { knowledgeBasesPath, memberOffset, memberSettingsPath, routes, workspaceIdPattern, workspacePath } from './routes'
 import { workspaceListPath, workspaceOffset } from '../features/workspaces/workspaceData'
 
 export function validAccountEmail(email: string) {
@@ -23,6 +23,10 @@ export function safeReturnPath(target: unknown) {
   if (typeof target !== 'string') return undefined
   if (target === routes.workspaces || /^\/workspaces\?offset=\d+$/.test(target)) {
     return workspaceListPath(workspaceOffset(new URLSearchParams(target.split('?')[1])))
+  }
+  const knowledgeBases = /^\/w\/([^/?#]+)\/kbs(?:\?offset=(\d+))?$/.exec(target)
+  if (knowledgeBases && workspaceIdPattern.test(knowledgeBases[1])) {
+    return knowledgeBasesPath(knowledgeBases[1].toLowerCase(), workspaceOffset(new URLSearchParams(target.split('?')[1])))
   }
   const workspace = /^\/w\/([^/?#]+)(\/settings)?(?:\?membersOffset=(\d+))?$/.exec(target)
   if (workspace && workspaceIdPattern.test(workspace[1])) {

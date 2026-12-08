@@ -474,3 +474,39 @@ Verified `feat/frontend-memberships` at `523eb1fa0200e5de4f04d69ce1c8c0e1fa2e2f2
 | Cleanup and repository | Zero disposable databases remained after both verification suites. Development `anchorkb` stayed at revision `001_initial` with zero users and sessions on its existing healthy volume. Credential and whitespace scans passed for all 15 checkpoint paths. |
 
 The database container was stopped at intake. Starting the existing container with its original named volume restored local readiness. The browser verification process and temporary API and frontend were stopped and the disposable database was removed before starting the full local suite. One earlier browser harness run reached the existing rate limit while repeating the journeys. The final harness used a fresh temporary API process between scenarios.
+
+### P2.5.4 merge and hosted CI preflight
+
+- Verified that PR #14 merged implementation `1d6d0c9b4b61bb664ea8fb1e670791659c4ddf6a` from `feat/frontend-memberships` at base `523eb1f` as `8d9413a02ead815e25494c533803b4d5df6494c1`. Git and GitHub agree on 15 changed files, 661 insertions and 15 deletions. Local `main`, `origin/main` and live GitHub `main` matched with a clean index and working tree at intake. [PR #14](https://github.com/shivangi1713/AnchorKB/pull/14)
+- AnchorKB is public. The unchanged workflow uses one manually dispatched standard `ubuntu-24.04` job gated on public visibility, with read-only checkout and no paid services, dependency caches, or artifact uploads. The merge preserves both dependency locks, Compose and the dotenv generator, the shared verification script, backend regressions and generated API types. The runner creates fresh credentials, waits for authenticated PostgreSQL and pgvector readiness, and disposes of its temporary database resources. [Merged workflow](https://github.com/shivangi1713/AnchorKB/blob/8d9413a02ead815e25494c533803b4d5df6494c1/.github/workflows/ci.yml) · [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+- GitHub reported zero runs for the merge at preflight. The owner approved manual dispatch on `main`. [AnchorKB checks](https://github.com/shivangi1713/AnchorKB/actions/workflows/ci.yml)
+- Reran Vitest and the generated API type check on the merged checkout. All 133 Vitest cases passed across 11 files, including the 25 new membership cases. The API type check passed. The membership race and viewport evidence above comes from native Windows Edge.
+
+### P2.5.4 hosted acceptance
+
+GitHub metadata and the runner checkout both confirmed `8d9413a02ead815e25494c533803b4d5df6494c1` on `main`. The manually dispatched run succeeded on its first attempt on 2026-12-08 from 18:57:47 to 18:59:19 IST, a duration of **1 minute 32 seconds**. Reviewed all 14 archive entries and confirmed each job step succeeded. [Hosted run #11](https://github.com/shivangi1713/AnchorKB/actions/runs/48070404058) · [Job log](https://github.com/shivangi1713/AnchorKB/actions/runs/48070404058/job/147491427313)
+
+| Check | Actual outcome |
+| --- | --- |
+| Ubuntu and dependencies | Ubuntu 24.04.5, Python 3.11.9, Node 24.23.0 and npm 11.21.3. Hash-verified Python wheels and `pip check` passed. Clean `npm ci --ignore-scripts --no-audit --no-fund` installed 237 packages from the lockfile. |
+| Database and backend | Generated fresh runner-local dotenv credentials. PostgreSQL 17 and pgvector passed the runtime-role health check. **130 Pytest tests** passed in 20.32 seconds, including the existing membership authorization, scoped pagination, enrollment errors, role changes and removal, last-admin serialization, session preservation, post-lock permission rechecks, Origin, CSRF and migration cases. |
+| Frontend | **133 Vitest tests** passed across 11 files, including all **25 new membership cases**. Verified the E08–E11 request and response mapping, pagination and ordering, role checks, operation-specific errors, actor-access classification, cancellation, scoped cache cleanup and duplicate-write guarding. The previously verified workspace and auth suites cover stale generations, expiry, logout and delayed mutation handling. |
+| Contracts, tooling and build | Ruff lint and formatting passed across 32 files. OpenAPI parity, generated TypeScript drift, ESLint and TypeScript passed. The production Vite build succeeded in 991 ms. |
+| Cleanup and credentials | The runner removed its disposable PostgreSQL container, volume and network. GitHub reported zero uploaded artifacts. The full archive scan found no matches for local secrets, credential-bearing database URLs, unmasked disposable credentials, raw session or CSRF values, private keys or GitHub credentials. |
+| Native Edge | Separate Windows verification at 320, 390 and 1280 px exercised immediate privileged-data cleanup on self-demotion and self-removal, external role-change recovery, cancellation of delayed E08 during a switch, and a delayed E10 HTTP 200 result that appeared only when returning to its original workspace. |
+
+P2.5.4 is complete. Continue running native browser fixtures and full local CI sequentially. The P2.5.3 local readiness 503 remains documented with its cause undetermined.
+
+## P2.5.5 knowledge-base UI local acceptance
+
+Verified `feat/frontend-knowledge-bases` at `8d9413a02ead815e25494c533803b4d5df6494c1` with an empty index and three carried-forward documentation updates.
+
+| Check | Actual outcome |
+| --- | --- |
+| Native Windows Edge | The temporary Edge profile, native API and Vite used a migrated disposable PostgreSQL database. Verified admin and manager create, rename and delete, member read-only access, safe paginated deep links, restoration of the last valid page after deletion, name validation and case-insensitive duplicate feedback. A 100-character name fit at 320, 390 and 1280 px. Keyboard checks included validation focus, initial delete-dialog focus and Escape with focus restoration. |
+| Empty-only deletion | Verified HTTP 204 on empty deletion and stable UUID across rename and delete. A KB with a synthetic failed document returned HTTP 409 and remained visible. A database check confirmed the document was retained. |
+| Isolation and authorization | A delayed list request was canceled on workspace switch and its response did not reach the new view. A delayed rename returned HTTP 200 after the switch and appeared only on return to its original workspace. Verified demotion to read-only, membership removal, foreign direct-route request suppression, expiry and logout. |
+| Sequential local CI | `pip check`, Ruff lint and formatting, backend OpenAPI and generated type checks, ESLint, TypeScript and Vite production build passed. **130 Pytest** passed in 91.41 seconds, including the existing concurrent deletion and insertion tests. **149 Vitest** passed across 12 files, including 16 new KB cases. Bundled npm 11.21.3 verified the installed locked dependency tree in place of reinstalling it. |
+| Cleanup and repository | Zero disposable databases remained. Development `anchorkb` stayed at revision `001_initial` with zero users, sessions and KB rows on the same healthy volume. Credential and whitespace scans passed for the 14 checkpoint paths. |
+
+The browser fixture and its temporary services stopped and its disposable database was removed before full local CI began. The earlier P2.5.3 readiness failure remains documented with an undetermined cause.

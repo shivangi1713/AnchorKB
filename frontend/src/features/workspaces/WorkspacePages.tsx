@@ -4,7 +4,7 @@ import type { FormEvent } from 'react'
 import { Link, Navigate, NavLink, Outlet, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router'
 import { ApiError } from '../../api/client'
 import { queryKeys } from '../../app/query'
-import { routes, workspacePath } from '../../app/routes'
+import { knowledgeBasesPath, routes, workspacePath } from '../../app/routes'
 import { performWorkspaceWrite, workspaceFailure } from './workspaceActions'
 import { lastWorkspaceOffset, saveWorkspace, workspaceListPath, workspaceName, workspaceOffset } from './workspaceData'
 import type { Workspace, WorkspacePage } from './workspaceData'
@@ -225,7 +225,7 @@ export function WorkspacesPage() {
   return auth && <WorkspaceDashboard key={auth.state.user.id} auth={auth} />
 }
 
-type ScopeContext = {
+export type ScopeContext = {
   auth: WorkspaceAuth
   workspace: Workspace
   refresh: () => Promise<{ isError: boolean; data?: Workspace | null }>
@@ -277,6 +277,7 @@ function WorkspaceScope({ auth, id }: { auth: WorkspaceAuth; id: string }) {
     </header>
     <nav className="workspace-tabs" aria-label="Workspace navigation">
       <NavLink className="nav-link" to={workspacePath(id)} end>Summary</NavLink>
+      <NavLink className="nav-link" to={knowledgeBasesPath(id)}>Knowledge bases</NavLink>
       {workspace.role === 'admin' && <NavLink className="nav-link" to={workspacePath(id, true)}>Settings</NavLink>}
     </nav>
     <Outlet context={{ auth, workspace, refresh: query.refetch, checking: query.isFetching } satisfies ScopeContext} />
