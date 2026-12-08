@@ -213,8 +213,38 @@
   .workspace-details dd { margin-block: 0.25rem 1rem; color: var(--color-secondary); }
   .workspace-details dd:last-child { margin-bottom: 0; }
 
+  .workspace-admin { display: grid; gap: 1rem; min-width: 0; }
+  .member-enroll { display: grid; gap: 0.75rem; align-items: start; }
+  .member-enroll > button { justify-self: start; }
+  .members-panel select {
+    min-height: 2.75rem;
+    border: 1px solid var(--color-secondary);
+    border-radius: var(--radius-control);
+    padding-inline: 0.625rem;
+    background: var(--color-surface);
+  }
+  .members-table { width: 100%; border-collapse: collapse; text-align: left; }
+  .members-table th, .members-table td { padding: 0.625rem; vertical-align: top; }
+  .members-table thead, .members-table tbody tr { border-bottom: 1px solid var(--color-line); }
+  .member-email { overflow-wrap: anywhere; min-width: 0; }
+  .member-row-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: start; }
+  .member-remove { color: var(--color-error); }
+  .member-dialog { width: min(30rem, calc(100% - 2rem)); margin: auto; }
+  .member-dialog > * + * { margin-top: 1rem; }
+  .member-dialog::backdrop { background: #17203388; }
+  .button-danger { background: var(--color-error); color: var(--color-surface); }
+
+  @media (max-width: 55rem) {
+    .members-table, .members-table tbody { display: block; }
+    .members-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .members-table tbody tr { display: grid; gap: 0.5rem; padding: 0.875rem 0; }
+    .members-table th, .members-table td { padding: 0; }
+  }
+
   @media (min-width: 40rem) {
     .service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .member-enroll { grid-template-columns: minmax(0, 1fr) auto auto; }
+    .member-enroll > button { margin-top: 1.75rem; }
   }
 
   @media (min-width: 48rem) {

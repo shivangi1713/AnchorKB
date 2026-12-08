@@ -10,6 +10,7 @@ import { lastWorkspaceOffset, saveWorkspace, workspaceListPath, workspaceName, w
 import type { Workspace, WorkspacePage } from './workspaceData'
 import { useWorkspaceAuth, useWorkspacePage, useWorkspaceScope } from './workspaceQueries'
 import type { WorkspaceAuth } from './workspaceQueries'
+import { WorkspaceMembers } from './WorkspaceMembers'
 
 const roles = { admin: 'Administrator', manager: 'Manager', member: 'Member' } as const
 
@@ -224,7 +225,12 @@ export function WorkspacesPage() {
   return auth && <WorkspaceDashboard key={auth.state.user.id} auth={auth} />
 }
 
-type ScopeContext = { auth: WorkspaceAuth; workspace: Workspace; refresh: () => Promise<{ isError: boolean }> }
+type ScopeContext = {
+  auth: WorkspaceAuth
+  workspace: Workspace
+  refresh: () => Promise<{ isError: boolean; data?: Workspace | null }>
+  checking: boolean
+}
 
 function MissingWorkspace() {
   return <div className="page"><section className="panel workspace-panel">
@@ -273,7 +279,7 @@ function WorkspaceScope({ auth, id }: { auth: WorkspaceAuth; id: string }) {
       <NavLink className="nav-link" to={workspacePath(id)} end>Summary</NavLink>
       {workspace.role === 'admin' && <NavLink className="nav-link" to={workspacePath(id, true)}>Settings</NavLink>}
     </nav>
-    <Outlet context={{ auth, workspace, refresh: query.refetch } satisfies ScopeContext} />
+    <Outlet context={{ auth, workspace, refresh: query.refetch, checking: query.isFetching } satisfies ScopeContext} />
   </div>
 }
 
@@ -294,7 +300,7 @@ export function WorkspaceSummary() {
 }
 
 export function WorkspaceSettings() {
-  const { auth, workspace, refresh } = useOutletContext<ScopeContext>()
+  const { auth, workspace, refresh, checking } = useOutletContext<ScopeContext>()
   const client = useQueryClient()
   const [renamed, setRenamed] = useState('')
   const { user } = auth.state
@@ -302,7 +308,8 @@ export function WorkspaceSettings() {
     <p>Only workspace administrators can change settings.</p>
     <Link className="text-link" to={workspacePath(workspace.id)}>Back to workspace summary</Link>
   </section>
-  return <section className="panel workspace-panel workspace-settings"><h2>Workspace settings</h2>
+  return <div className="workspace-admin">
+  <section className="panel workspace-panel workspace-settings"><h2>Workspace settings</h2>
     {renamed && <p className="auth-feedback" role="status">{renamed}</p>}
     <WorkspaceNameForm auth={auth} workspace={workspace} refresh={refresh} onSaved={saved => {
       client.setQueryData(queryKeys.workspace(user.id, workspace.id), saved)
@@ -314,4 +321,6 @@ export function WorkspaceSettings() {
       void refresh()
     }} />
   </section>
+  <WorkspaceMembers auth={auth} workspace={workspace} refreshScope={refresh} checkingScope={checking} />
+  </div>
 }

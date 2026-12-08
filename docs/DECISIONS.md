@@ -106,3 +106,9 @@ Serialize cookie-changing requests in each application instance. If a user cance
 Use `/workspaces` as the authenticated landing page. Keep explicit return routes on the internal allowlist. A workspace URL goes through an E05 membership scan with batches of 100 before the scoped layout can render. The dashboard and switcher use membership pages of 25. Missing and foreign IDs share the same recovery screen. An interrupted scan offers a retry from the beginning.
 
 Use the session controller's authenticated abort signal plus the query cancellation signal for reads. Removing a workspace screen drops its query prefix when its last observer leaves. Keep pending writes tied to their initial session and workspace. Completion from a departed form can refresh the original scope while the session is current. It cannot change the new view or navigate it. Backend authorization and the rename audit transaction remain authoritative.
+
+## ADR-014 — Membership UI access lifecycle
+
+Keep member data under the authenticated user and workspace member query prefix. Mount membership administration inside administrator settings and pause it while the workspace scope is being rechecked. Scope the duplicate-write guard to one authenticated generation and workspace. Recheck E05 after an authorization failure before telling an administrator that a target account or membership is missing.
+
+A successful self-demotion or removal clears member pages and updates the original workspace scope immediately, including if the caller has switched workspaces. Refresh E05 before showing the summary after demotion. Self-removal returns an active settings view to the picker with its account session intact. The API keeps responsibility for role checks, last-admin protection and workspace conversation deletion.
