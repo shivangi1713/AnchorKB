@@ -34,16 +34,16 @@ export function AuthStatus() {
 
 export function RequireAuth() {
   const { state } = useAuth()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   if (state.kind === 'authenticated') return <Outlet />
-  if (state.kind === 'signed-out') return <Navigate to={routes.login} state={{ returnTo: pathname }} replace />
+  if (state.kind === 'signed-out') return <Navigate to={routes.login} state={{ returnTo: `${pathname}${search}` }} replace />
   return <div className="page"><AuthStatus /></div>
 }
 
 export function AuthPage({ mode }: { mode: FormMode }) {
   const { state } = useAuth()
   const location = useLocation()
-  const destination = safeReturnPath(location.state?.returnTo) ?? routes.account
+  const destination = safeReturnPath(location.state?.returnTo) ?? routes.workspaces
   if (state.kind === 'authenticated') return <Navigate to={destination} replace />
   return (
     <div className="page">

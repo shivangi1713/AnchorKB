@@ -49,7 +49,11 @@ export function AppShell() {
             </>
           )}
           {state.kind === 'authenticated' && (
-            <NavLink className="nav-link" to={routes.account} onClick={() => setOpenMenuPath(null)}>Account</NavLink>
+            <>
+              <NavLink className="nav-link" to={routes.workspaces} onClick={() => setOpenMenuPath(null)}>Workspaces</NavLink>
+              <NavLink className="nav-link" to={routes.account} onClick={() => setOpenMenuPath(null)}>Account</NavLink>
+              <button className="nav-link" type="button" onClick={() => { setOpenMenuPath(null); void session?.logout() }}>Sign out</button>
+            </>
           )}
           {state.kind === 'restore-error' && (
             <NavLink className="nav-link" to={routes.login} onClick={() => setOpenMenuPath(null)}>Check session</NavLink>

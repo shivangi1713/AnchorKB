@@ -1,5 +1,6 @@
 import { ApiError } from '../api/client'
-import { routes } from './routes'
+import { routes, workspaceIdPattern, workspacePath } from './routes'
+import { workspaceListPath, workspaceOffset } from '../features/workspaces/workspaceData'
 
 export function validateCredentials(email: string, password: string) {
   const errors: { email?: string; password?: string } = {}
@@ -13,7 +14,15 @@ export function validateCredentials(email: string, password: string) {
 }
 
 export function safeReturnPath(target: unknown) {
-  return target === routes.account ? routes.account : undefined
+  if (target === routes.account) return routes.account
+  if (typeof target !== 'string') return undefined
+  if (target === routes.workspaces || /^\/workspaces\?offset=\d+$/.test(target)) {
+    return workspaceListPath(workspaceOffset(new URLSearchParams(target.split('?')[1])))
+  }
+  const workspace = /^\/w\/([^/]+)(\/settings)?$/.exec(target)
+  if (workspace && workspaceIdPattern.test(workspace[1])) {
+    return workspacePath(workspace[1].toLowerCase(), Boolean(workspace[2]))
+  }
 }
 
 export function authFormError(mode: 'register' | 'login', error: unknown) {

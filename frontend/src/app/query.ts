@@ -11,8 +11,9 @@ export function createQueryClient() {
 
 export const queryKeys = {
   user: (userId: string) => ['user', userId] as const,
+  workspaceLists: (userId: string) => [...queryKeys.user(userId), 'workspaces'] as const,
   workspaceList: (userId: string, offset: number, limit: number) =>
-    [...queryKeys.user(userId), 'workspaces', { offset, limit }] as const,
+    [...queryKeys.workspaceLists(userId), { offset, limit }] as const,
   workspace: (userId: string, workspaceId: string) =>
     [...queryKeys.user(userId), 'workspace', workspaceId] as const,
   workspacePage: (userId: string, workspaceId: string, resource: 'members' | 'kbs', offset: number, limit: number) =>

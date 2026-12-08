@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- P2.5.3 adds a paginated workspace dashboard, a membership-verified workspace switcher and admin-only rename settings. Sign-in opens the workspace dashboard by default. [Frontend runbook](LOCAL_FRONTEND.md#verify-workspace-management)
 - P2.5.2 adds registration, sign-in, session restoration, and the protected account page. Sign-out clears private data immediately and offers recovery if server revocation cannot be confirmed. [Frontend runbook](LOCAL_FRONTEND.md#verify-registration-and-sign-in)
 - P2.5.1 adds the public AnchorKB overview, shared responsive navigation, the system health route, E01–E15 TypeScript bindings, and an API contract drift check. [Frontend runbook](LOCAL_FRONTEND.md)
 - P2.4 adds workspace-scoped knowledge-base listing and manager or admin writes. PostgreSQL enforces case-insensitive names per workspace, and deletion requires an empty knowledge base. Writes commit with their audit events. [Knowledge-base API](LOCAL_BACKEND.md#knowledge-base-api)
