@@ -26,7 +26,7 @@ def npm_command() -> tuple[str, ...]:
 def main() -> None:
     backend = ROOT / "backend"
     run(ROOT, sys.executable, "-m", "pip", "check")
-    run(ROOT, sys.executable, "-m", "ruff", "check", "backend", "scripts/verify.py")
+    run(ROOT, sys.executable, "-m", "ruff", "check", "backend", "scripts")
     run(
         ROOT,
         sys.executable,
@@ -35,7 +35,7 @@ def main() -> None:
         "format",
         "--check",
         "backend",
-        "scripts/verify.py",
+        "scripts",
     )
     run(backend, sys.executable, "export_openapi.py", "--check")
     run(backend, sys.executable, "-m", "pytest", "-q", "-ra", "--tb=short")

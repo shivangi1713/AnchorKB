@@ -1,0 +1,125 @@
+import AxeBuilder from '@axe-core/playwright'
+import { spawn } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
+import { expect } from '@playwright/test'
+import type { BrowserContext, Page, Response } from '@playwright/test'
+
+export const origin = process.env.ANCHORKB_BROWSER_URL!
+export const password = randomBytes(24).toString('hex')
+export const admin = 'browser-admin@northstar.example'
+export const manager = 'browser-manager@northstar.example'
+export const member = `${'long-browser-member-'.repeat(3)}row@northstar.example`
+export const workspaces = '/api/v1/workspaces'
+export const me = '/api/v1/auth/me'
+
+export function fixture<T>(operation: string, fields: Record<string, unknown>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.env.ANCHORKB_BROWSER_PYTHON!, ['../scripts/verify_browser.py', '--fixture'], {
+      stdio: ['pipe', 'pipe', 'ignore'],
+      timeout: 15_000,
+    })
+    let output = ''
+    child.stdout.on('data', (chunk: Buffer) => { output += chunk.toString() })
+    child.on('error', () => reject(new Error(`Could not start browser fixture ${operation}`)))
+    child.stdin.on('error', () => reject(new Error(`Could not send browser fixture ${operation}`)))
+    child.on('close', code => {
+      if (code !== 0) reject(new Error(`Browser fixture ${operation} failed`))
+      else {
+        try { resolve(JSON.parse(output) as T) }
+        catch { reject(new Error(`Browser fixture ${operation} returned invalid output`)) }
+      }
+    })
+    child.stdin.end(JSON.stringify({ operation, ...fields }))
+  })
+}
+
+export async function credentials(page: Page, email: string, secret = password) {
+  await page.getByLabel('Email address').fill(email)
+  // Avoid recording the password in a Playwright fill-action diagnostic.
+  await page.getByLabel('Password', { exact: true }).evaluate((field: HTMLInputElement, value) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, value)
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+  }, secret)
+}
+
+export async function login(page: Page, email: string, destination = '/workspaces') {
+  await page.goto(destination)
+  await expect(page.getByRole('heading', { name: 'Sign in to AnchorKB' })).toBeVisible()
+  await credentials(page, email)
+  const response = await observe(page, 'POST', '/api/v1/auth/login', () => page.getByRole('button', { name: 'Sign in' }).click())
+  expect(response.status()).toBe(200)
+  await expect(page).toHaveURL(origin + destination)
+}
+
+export async function observe(page: Page, method: string, path: string, action: () => Promise<unknown>): Promise<Response> {
+  const response = page.waitForResponse(item => new URL(item.url()).pathname === path && item.request().method() === method)
+  const [result] = await Promise.all([response, action()])
+  return result
+}
+
+export async function accessibility(page: Page, label: string) {
+  const result = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+  expect(result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), label).toEqual([])
+  const incomplete = result.incomplete.map(rule => rule.id).join(', ')
+  console.log(`Axe checked ${label} (${result.passes.length} rules passed, manual review: ${incomplete || 'none flagged'})`)
+}
+
+export async function noPersistentSecrets(page: Page, context: BrowserContext) {
+  const cookie = (await context.cookies()).find(item => item.name === 'anchorkb_session')
+  expect(Boolean(cookie?.httpOnly && cookie.sameSite === 'Lax' && cookie.path === '/')).toBe(true)
+  expect(await page.evaluate(async () => ({
+    local: localStorage.length,
+    session: sessionStorage.length,
+    databases: (await indexedDB.databases()).length,
+    caches: (await caches.keys()).length,
+    readableSession: document.cookie.includes('anchorkb_session'),
+  }))).toEqual({ local: 0, session: 0, databases: 0, caches: 0, readableSession: false })
+}
+
+export async function csrfWrite(context: BrowserContext, method: string, path: string, data?: object) {
+  const response = await context.request.get(me)
+  expect(response.status()).toBe(200)
+  const { data: session } = await response.json()
+  return context.request.fetch(path, {
+    method, data, headers: { origin, 'x-csrf-token': session.csrf_token },
+  })
+}
+
+export async function holdResponse(page: Page, method: string, path: string) {
+  let unblock!: () => void
+  let received!: (status: number) => void
+  let finished!: () => void
+  const start = new Promise<number>(resolve => { received = resolve })
+  const release = new Promise<void>(resolve => { unblock = resolve })
+  const done = new Promise<void>(resolve => { finished = resolve })
+  let intercepted = false
+  await page.route(url => url.pathname === path, async route => {
+    if (route.request().method() !== method) return route.fallback()
+    if (intercepted) return route.continue()
+    intercepted = true
+    try {
+      const response = await route.fetch({ maxRetries: 0, timeout: 10_000 })
+      received(response.status())
+      await release
+      await route.fulfill({ response })
+    } catch {
+      // A navigation or request abort can close the intercepted response.
+      received(0)
+    } finally { finished() }
+  })
+  return { start, unblock, done }
+}
+
+export async function noHorizontalScroll(page: Page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+}
+
+export async function keyboardFocus(page: Page) {
+  expect(await page.evaluate(() => {
+    const focused = document.activeElement
+    if (!focused?.matches(':focus-visible')) return false
+    const outline = getComputedStyle(focused)
+    return outline.outlineStyle !== 'none' && Number.parseFloat(outline.outlineWidth) >= 2
+  })).toBe(true)
+}

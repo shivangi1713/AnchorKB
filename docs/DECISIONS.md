@@ -118,3 +118,17 @@ A successful self-demotion or removal clears member pages and updates the origin
 Keep KB list pages under the authenticated user and workspace KB query prefix. The E05 gate supplies membership and role. E12 results must identify the same workspace. Scope the write guard to the authenticated generation and workspace. A late write can invalidate its original scope for the next read. It cannot patch rows or show feedback in a different view.
 
 Use E13 and E14 conflicts for name uniqueness. E15 determines empty-only deletion using the existing transaction and row locks. Its conflict leaves the list row in place and explains that the KB contains documents. Revalidate E05 after 403 or 404 before restoring write controls or presenting target-specific recovery.
+
+## ADR-016 — Disposable browser acceptance
+
+Pin Playwright 1.65.2 and Axe for Playwright 4.14.1 as development dependencies. Install only Chromium Headless Shell revision 1255 and its platform helpers in an external cache. Use one worker, isolated browser contexts and a fresh disposable PostgreSQL database for each suite. Start the native services on dedicated loopback origins. Guard both the API and fixed-operation fixture helper with the disposable database name, marker, role and extension check. Fresh API lifecycles preserve the real authentication rate limits across scenarios.
+
+The public-repository guard and manual dispatch continue on the existing standard Ubuntu runner. Run the browser stage after existing regressions and keep browser recordings disabled. Automated accessibility scans and manual keyboard and layout checks supply separate evidence. [Browser verification](BROWSER_VERIFICATION.md)
+
+## ADR-017 — Hosted Phase 2 browser acceptance
+
+Approved by the owner on 2026-12-09. The Windows workstation reported 7.75 GiB total and 0.25 GiB available against the approved 2 GiB launch threshold. Use the existing public-only GitHub Actions workflow on standard `ubuntu-24.04` for all eight Playwright tests and required Axe scans. Record Windows Playwright as resource-blocked. Keep the Windows audit, regression and service smoke evidence. Complete targeted manual accessibility checks with native Edge when memory permits. [Test report](TEST_REPORT.md#p256-revised-browser-acceptance) · [Standard runner eligibility](https://docs.github.com/en/actions/how-tos/write-workflows/choose-where-workflows-run/choose-the-runner-for-a-job)
+
+With separate owner approval for the provisional checkpoint and push, use `feat/phase-2-browser-verification` for the first browser run. The default branch already registers `ci.yml` for manual dispatch. Dispatching that workflow on the feature ref uses its workflow definition and commit. Keep `main` on the verified baseline until the acceptance evidence and merge approval are available. [GitHub workflow dispatch](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow) · [Workflow version selection](https://docs.github.com/en/actions/concepts/workflows-and-actions/workflows)
+
+Retain one worker, deterministic request and readiness gates, isolation per batch and scoped cleanup. Use generated runner credentials and a Compose project scoped to the workflow run and attempt. Keep package and browser pins, the public visibility guard, and the existing policy against dependency caches and artifact uploads. Axe findings cover the rules and states scanned. [Browser verification](BROWSER_VERIFICATION.md)

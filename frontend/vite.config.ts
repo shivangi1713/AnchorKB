@@ -1,7 +1,7 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { loadEnv } from 'vite'
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'ANCHORKB_API_PROXY_TARGET')
@@ -18,6 +18,6 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tailwindcss()],
     server: { host: 'localhost', port: 5173, strictPort: true, proxy },
     preview: { host: 'localhost', port: 4173, strictPort: true, proxy },
-    test: { maxWorkers: 1 },
+    test: { maxWorkers: 1, exclude: [...configDefaults.exclude, 'e2e/**'] },
   }
 })

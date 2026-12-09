@@ -1,0 +1,372 @@
+import { expect, test } from '@playwright/test'
+import type { Browser, BrowserContext, Page } from '@playwright/test'
+import { accessibility, admin, csrfWrite, fixture, holdResponse, keyboardFocus, login, manager, member, me, noHorizontalScroll, noPersistentSecrets, observe, origin, password, workspaces } from './support'
+
+const primary = 'Northstar Operations'
+const secondary = `Field services ${'long-workspace-name-'.repeat(4)}`
+const longKb = `Reference ${'long-knowledge-base-name-'.repeat(3)}`
+
+async function createWorkspace(page: Page, name: string) {
+  await page.goto('/workspaces')
+  await page.getByLabel('Workspace name').fill(name)
+  const response = await observe(page, 'POST', workspaces, () => page.getByRole('button', { name: 'Create workspace' }).click())
+  expect(response.status()).toBe(201)
+  const { data } = await response.json()
+  expect(data.role).toBe('admin')
+  await expect(page.getByRole('heading', { name })).toBeVisible()
+  return data.id as string
+}
+
+async function enroll(page: Page, id: string, email: string, role: string, status = 201) {
+  await page.getByLabel('Registered account email').fill(email)
+  await page.getByLabel('Role', { exact: true }).selectOption(role)
+  const response = await observe(page, 'POST', `${workspaces}/${id}/members`, () => page.getByRole('button', { name: 'Add member' }).click())
+  expect(response.status()).toBe(status)
+  return (await response.json()).data
+}
+
+async function submitRole(page: Page, email: string, role: string) {
+  await page.getByLabel(`New role for ${email}`).selectOption(role)
+  await page.getByRole('button', { name: `Review role change for ${email}` }).click()
+  await page.getByRole('button', { name: 'Confirm role change' }).click()
+}
+
+async function submitRemoval(page: Page, email: string) {
+  await page.getByRole('button', { name: `Remove ${email}`, exact: true }).click()
+  await page.getByRole('button', { name: 'Remove member', exact: true }).click()
+}
+
+async function submitKb(page: Page, name: string) {
+  await page.getByRole('button', { name: 'Create knowledge base', exact: true }).click()
+  await page.getByLabel('Knowledge base name').fill(name)
+  await page.getByRole('dialog').getByRole('button', { name: 'Create', exact: true }).click()
+}
+
+async function renameKb(page: Page, before: string, after: string) {
+  await page.getByRole('button', { name: `Rename ${before}`, exact: true }).click()
+  await page.getByLabel('Knowledge base name').fill(after)
+  await page.getByRole('button', { name: 'Save name' }).click()
+}
+
+async function deleteKb(page: Page, name: string) {
+  await page.getByRole('button', { name: `Delete ${name}`, exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete knowledge base', exact: true }).click()
+}
+
+async function workspaceFixture(browser: Browser, page: Page, use: (data: {
+  first: string; second: string; a: string; b: string; apiA: string; members: string; kbs: string
+  managerContext: BrowserContext; memberContext: BrowserContext; managerPage: Page; memberPage: Page
+}) => Promise<void>) {
+  await fixture('seed-accounts', { emails: [admin, manager, member], password })
+  const managerContext = await browser.newContext({ baseURL: origin })
+  const memberContext = await browser.newContext({ baseURL: origin })
+  try {
+    const managerPage = await managerContext.newPage()
+    const memberPage = await memberContext.newPage()
+    await login(page, admin)
+    await login(managerPage, manager)
+    await login(memberPage, member)
+    const first = await createWorkspace(page, primary)
+    const second = await createWorkspace(page, secondary)
+    const a = `/w/${first}`
+    const b = `/w/${second}`
+    const apiA = `${workspaces}/${first}`
+    await use({ first, second, a, b, apiA, members: `${apiA}/members`, kbs: `${apiA}/kbs`,
+      managerContext, memberContext, managerPage, memberPage })
+  } finally {
+    await managerContext.close()
+    await memberContext.close()
+  }
+}
+
+test('E05–E07 workspace access, switching and delayed rename', async ({ browser, page }) => {
+  await workspaceFixture(browser, page, async ({ first, a, b, apiA, second, managerContext, memberContext, memberPage }) => {
+    await memberPage.goto(b + '/kbs')
+    await expect(memberPage.getByRole('heading', { name: 'Workspace unavailable' })).toBeVisible()
+    expect((await memberContext.request.get(`${workspaces}/${second}/kbs`)).status()).toBe(404)
+    await page.goto(a)
+    await expect(page.getByRole('heading', { name: primary })).toBeVisible()
+    await accessibility(page, 'workspace dashboard')
+    await page.getByRole('button', { name: 'Switch workspace' }).click()
+    await expect(page.getByRole('link', { name: new RegExp(secondary) })).toBeVisible()
+    await accessibility(page, 'workspace switcher')
+    await page.getByRole('link', { name: new RegExp(secondary) }).click()
+    await expect(page).toHaveURL(origin + b)
+
+    await page.goto(a + '/settings')
+    const renamed = 'Northstar Research'
+    await expect(page.getByRole('heading', { name: primary })).toBeVisible()
+    await enroll(page, first, manager, 'manager')
+    expect((await csrfWrite(managerContext, 'PATCH', apiA, { name: 'Unauthorized name' })).status()).toBe(403)
+    await page.getByLabel('Workspace name').fill(renamed)
+    const renameGate = await holdResponse(page, 'PATCH', apiA)
+    try {
+      await page.getByRole('button', { name: 'Save name' }).click()
+      expect(await renameGate.start).toBe(200)
+      await page.getByRole('button', { name: 'Switch workspace' }).click()
+      await page.getByRole('link', { name: new RegExp(secondary) }).click()
+      await expect(page.getByRole('heading', { name: secondary })).toBeVisible()
+    } finally { renameGate.unblock() }
+    await renameGate.done
+    await expect(page.getByText('Workspace name updated.')).toHaveCount(0)
+    await page.unrouteAll({ behavior: 'wait' })
+    await page.goto(a + '/settings')
+    await expect(page.getByRole('heading', { name: renamed })).toBeVisible()
+  })
+})
+
+test('E08–E11 administer memberships and isolate access changes', async ({ browser, page, context }) => {
+  await workspaceFixture(browser, page, async ({ first, second, a, b, apiA, members, managerContext, memberContext, managerPage, memberPage }) => {
+    await page.goto(a + '/settings')
+    await expect(page.getByRole('heading', { name: 'Members' })).toBeVisible()
+    await accessibility(page, 'workspace settings and membership')
+    const updatePath = (userId: string) => `${members}/${userId}`
+    const listing = (await (await context.request.get(members)).json()).data
+    const adminId = listing.find((row: { email: string }) => row.email === admin).user_id
+    expect((await observe(page, 'PATCH', updatePath(adminId), () => submitRole(page, admin, 'member'))).status()).toBe(409)
+    await expect(page.getByRole('alert')).toContainText(/admin/i)
+    expect((await observe(page, 'DELETE', updatePath(adminId), () => submitRemoval(page, admin))).status()).toBe(409)
+    await expect(page.getByRole('alert')).toContainText(/admin/i)
+    const managerRow = await enroll(page, first, manager.toUpperCase(), 'manager')
+    expect(managerRow.role).toBe('manager')
+    await enroll(page, first, manager, 'member', 409)
+    await expect(page.getByRole('alert')).toContainText('already a member')
+    await enroll(page, first, 'missing-browser-account@northstar.example', 'member', 404)
+    await expect(page.getByRole('alert')).toContainText('No registered account')
+    const memberRow = await enroll(page, first, member, 'member')
+    expect(memberRow.role).toBe('member')
+    await expect(page.getByRole('row', { name: new RegExp(member) })).toBeVisible()
+    await managerPage.goto(a + '/settings')
+    await expect(managerPage.getByRole('heading', { name: 'Settings unavailable' })).toBeVisible()
+    await expect(managerPage.getByText(member, { exact: true })).toHaveCount(0)
+    expect((await managerContext.request.get(members)).status()).toBe(403)
+    expect((await csrfWrite(managerContext, 'PATCH', apiA, { name: 'Unauthorized name' })).status()).toBe(403)
+
+    await page.goto(a)
+    await expect(page.getByRole('heading', { name: primary })).toBeVisible()
+    const memberRead = await holdResponse(page, 'GET', members)
+    try {
+      await page.getByRole('link', { name: 'Settings', exact: true }).click()
+      expect(await memberRead.start).toBe(200)
+      await page.getByRole('button', { name: 'Switch workspace' }).click()
+      await page.getByRole('link', { name: new RegExp(secondary) }).click()
+    } finally { memberRead.unblock() }
+    await memberRead.done
+    await expect(page).toHaveURL(origin + b)
+    await expect(page.getByText(member, { exact: true })).toHaveCount(0)
+    await page.unrouteAll({ behavior: 'wait' })
+    await page.goto(a + '/settings')
+
+    await page.getByRole('button', { name: `Remove ${member}` }).click()
+    await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Remove member' })).toBeFocused()
+    await keyboardFocus(page)
+    await accessibility(page, 'member removal confirmation')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('button', { name: `Remove ${member}` })).toBeFocused()
+    const roleGate = await holdResponse(page, 'PATCH', updatePath(managerRow.user_id))
+    try {
+      await submitRole(page, manager, 'admin')
+      expect(await roleGate.start).toBe(200)
+      await page.getByRole('button', { name: 'Switch workspace' }).click()
+      await page.getByRole('link', { name: new RegExp(secondary) }).click()
+      await expect(page).toHaveURL(origin + b)
+    } finally { roleGate.unblock() }
+    await roleGate.done
+    await expect(page.getByText('Member role updated.')).toHaveCount(0)
+    await page.unrouteAll({ behavior: 'wait' })
+    await page.goto(a + '/settings')
+    await managerPage.goto(a + '/settings')
+    await expect(managerPage.getByRole('heading', { name: 'Members' })).toBeVisible()
+    expect((await observe(managerPage, 'PATCH', updatePath(managerRow.user_id), () => submitRole(managerPage, manager, 'manager'))).status()).toBe(200)
+    await expect(managerPage).toHaveURL(origin + a)
+    await expect(managerPage.getByRole('link', { name: 'Settings', exact: true })).toHaveCount(0)
+    await expect(managerPage.getByText(member, { exact: true })).toHaveCount(0)
+
+    // Leave the settings page mounted while a real external admin changes its
+    // authority, then force the same scope revalidation as returning to the tab.
+    expect((await csrfWrite(context, 'PATCH', updatePath(managerRow.user_id), { role: 'admin' })).status()).toBe(200)
+    await managerPage.goto(a + '/settings')
+    await expect(managerPage.getByText(member, { exact: true })).toBeVisible()
+    expect((await csrfWrite(context, 'PATCH', updatePath(managerRow.user_id), { role: 'manager' })).status()).toBe(200)
+    await managerPage.reload()
+    await expect(managerPage.getByRole('heading', { name: 'Settings unavailable' })).toBeVisible()
+    await expect(managerPage.getByText(member, { exact: true })).toHaveCount(0)
+
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 800 })
+      await expect(page.getByRole('row', { name: new RegExp(member) })).toBeVisible()
+      await noHorizontalScroll(page)
+      const trigger = page.getByRole('button', { name: 'Switch workspace' })
+      await trigger.focus()
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('link', { name: new RegExp(secondary) })).toBeVisible()
+      await noHorizontalScroll(page)
+      await page.keyboard.press('Escape')
+      await expect(trigger).toBeFocused()
+    }
+    await page.setViewportSize({ width: 1280, height: 900 })
+    expect((await csrfWrite(context, 'POST', `${workspaces}/${second}/members`, { email: member, role: 'member' })).status()).toBe(201)
+    const conversations = await fixture<Record<string, string>>('seed-conversations', { workspaces: [first, second], email: member })
+    await memberPage.goto(a)
+    await expect(memberPage.getByRole('heading', { name: primary })).toBeVisible()
+    const removalGate = await holdResponse(page, 'DELETE', updatePath(memberRow.user_id))
+    try {
+      await submitRemoval(page, member)
+      expect(await removalGate.start).toBe(204)
+      await page.getByRole('button', { name: 'Switch workspace' }).click()
+      await page.getByRole('link', { name: new RegExp(secondary) }).click()
+      await expect(page).toHaveURL(origin + b)
+    } finally { removalGate.unblock() }
+    await removalGate.done
+    await expect(page.getByText('Member removed.')).toHaveCount(0)
+    await page.unrouteAll({ behavior: 'wait' })
+    await memberPage.reload()
+    await expect(memberPage.getByRole('heading', { name: 'Workspace unavailable' })).toBeVisible()
+    expect((await memberContext.request.get(me)).status()).toBe(200)
+    expect(await fixture('conversation-exists', { conversation: conversations[first] })).toBe(false)
+    expect(await fixture('conversation-exists', { conversation: conversations[second] })).toBe(true)
+    await memberPage.goto(b)
+    await expect(memberPage.getByRole('heading', { name: secondary })).toBeVisible()
+
+    await page.goto(a + '/settings')
+    expect((await observe(page, 'PATCH', updatePath(managerRow.user_id), () => submitRole(page, manager, 'admin'))).status()).toBe(200)
+    await managerPage.goto(a + '/settings')
+    await expect(managerPage.getByRole('heading', { name: 'Members' })).toBeVisible()
+    expect((await observe(managerPage, 'DELETE', updatePath(managerRow.user_id), () => submitRemoval(managerPage, manager))).status()).toBe(204)
+    await expect(managerPage).toHaveURL(origin + '/workspaces')
+    await expect(managerPage.getByText(admin, { exact: true })).toHaveCount(0)
+    expect((await managerContext.request.get(me)).status()).toBe(200)
+  })
+})
+
+test('E12–E15 authorize knowledge bases and isolate delayed responses', async ({ browser, page, context }) => {
+  await workspaceFixture(browser, page, async ({ first, a, b, kbs, managerPage, memberContext, memberPage }) => {
+    await page.goto(a + '/settings')
+    await enroll(page, first, manager, 'manager')
+    await enroll(page, first, member, 'member')
+    await page.goto(a + '/kbs')
+    await expect(page.getByRole('heading', { name: 'Knowledge bases' })).toBeVisible()
+    await accessibility(page, 'knowledge-base page')
+    await page.getByRole('button', { name: 'Create knowledge base' }).click()
+    await expect(page.getByLabel('Knowledge base name')).toBeFocused()
+    await accessibility(page, 'knowledge-base creation dialog')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('button', { name: 'Create knowledge base' })).toBeFocused()
+    const response = await observe(page, 'POST', kbs, () => submitKb(page, longKb))
+    expect(response.status()).toBe(201)
+    const kb = (await response.json()).data.id as string
+    await managerPage.goto(a + '/kbs')
+    await memberPage.goto(a + '/kbs')
+    await expect(managerPage.getByText(longKb, { exact: true })).toBeVisible()
+    await expect(memberPage.getByText(longKb, { exact: true })).toBeVisible()
+    await expect(memberPage.getByRole('button', { name: 'Create knowledge base' })).toHaveCount(0)
+    expect((await csrfWrite(memberContext, 'POST', kbs, { name: 'Unauthorized KB' })).status()).toBe(403)
+    expect((await observe(managerPage, 'POST', kbs, () => submitKb(managerPage, longKb.toUpperCase()))).status()).toBe(409)
+    await expect(managerPage.getByRole('alert')).toBeVisible()
+    await accessibility(managerPage, 'duplicate knowledge-base validation')
+    await managerPage.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+    expect((await observe(managerPage, 'POST', kbs, () => submitKb(managerPage, 'Temporary empty catalog'))).status()).toBe(201)
+    expect((await observe(managerPage, 'PATCH', `${kbs}/${kb}`, () => renameKb(managerPage, longKb, 'TEMPORARY EMPTY CATALOG'))).status()).toBe(409)
+    await expect(managerPage.getByRole('dialog').getByRole('alert')).toContainText('already exists')
+    await managerPage.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+    const newName = `Updated ${longKb}`
+    const renamedKb = await observe(managerPage, 'PATCH', `${kbs}/${kb}`, () => renameKb(managerPage, longKb, newName))
+    expect(renamedKb.status()).toBe(200)
+    expect((await renamedKb.json()).data.id).toBe(kb)
+    await page.reload()
+    const finalName = `Admin ${longKb}`
+    expect((await observe(page, 'PATCH', `${kbs}/${kb}`, () => renameKb(page, newName, finalName))).status()).toBe(200)
+    const document = await fixture<string>('seed-document', { workspace: first, kb, email: admin })
+    expect((await observe(page, 'DELETE', `${kbs}/${kb}`, () => deleteKb(page, finalName))).status()).toBe(409)
+    await expect(page.getByRole('alert')).toBeVisible()
+    expect(await fixture('document-exists', { document, kb })).toBe(true)
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+    const empty = (await (await context.request.get(kbs)).json()).data.find((row: { name: string }) => row.name === 'Temporary empty catalog')
+    expect((await observe(page, 'DELETE', `${kbs}/${empty.id}`, () => deleteKb(page, empty.name))).status()).toBe(204)
+    await expect(page.getByText(empty.name, { exact: true })).toHaveCount(0)
+
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 800 })
+      await expect(page.getByText(finalName, { exact: true })).toBeVisible()
+      await noHorizontalScroll(page)
+      await page.getByRole('button', { name: `Delete ${finalName}` }).click()
+      await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused()
+      await noHorizontalScroll(page)
+      await accessibility(page, `long-name deletion dialog at ${width}px`)
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('button', { name: `Delete ${finalName}` })).toBeFocused()
+    }
+    await page.setViewportSize({ width: 1280, height: 900 })
+
+    const kbGate = await holdResponse(page, 'PATCH', `${kbs}/${kb}`)
+    const delayedName = 'Delayed research catalog'
+    try {
+      await renameKb(page, finalName, delayedName)
+      expect(await kbGate.start).toBe(200)
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      await page.getByRole('button', { name: 'Switch workspace' }).click()
+      await page.getByRole('link', { name: new RegExp(secondary) }).click()
+      await expect(page).toHaveURL(origin + b)
+      await page.getByRole('link', { name: 'Knowledge bases' }).click()
+      await expect(page).toHaveURL(origin + b + '/kbs')
+    } finally { kbGate.unblock() }
+    await kbGate.done
+    await expect(page).toHaveURL(origin + b + '/kbs')
+    await expect(page.getByText(delayedName, { exact: true })).toHaveCount(0)
+    await page.unrouteAll({ behavior: 'wait' })
+    await page.goto(a + '/kbs')
+    await expect(page.getByText(delayedName, { exact: true })).toBeVisible()
+
+    await page.goto(a)
+    await expect(page.getByRole('heading', { name: primary })).toBeVisible()
+    const readGate = await holdResponse(page, 'GET', kbs)
+    try {
+      await page.getByRole('link', { name: 'Knowledge bases' }).click()
+      expect(await readGate.start).toBe(200)
+      await page.getByRole('button', { name: 'Switch workspace' }).click()
+      await page.getByRole('link', { name: new RegExp(secondary) }).click()
+    } finally { readGate.unblock() }
+    await readGate.done
+    await expect(page).toHaveURL(origin + b)
+    await expect(page.getByText(delayedName, { exact: true })).toHaveCount(0)
+    await page.unrouteAll({ behavior: 'wait' })
+    await noPersistentSecrets(page, context)
+  })
+})
+
+test('E05 E08 E12 E15 verify scope, totals and pagination recovery', async ({ browser, page }) => {
+  await workspaceFixture(browser, page, async ({ first, second, a, kbs }) => {
+    await fixture('page-data', { workspace: first, email: admin, other_workspace: second, other_email: manager })
+    await page.goto('/workspaces')
+    const workspacePages = page.getByRole('navigation', { name: 'Workspace pages' })
+    await expect(workspacePages.getByRole('status')).toContainText(/of 28/)
+    await accessibility(page, 'workspace picker with pagination')
+    const firstPage = await page.getByRole('region', { name: 'Workspace list' }).getByRole('link').allTextContents()
+    await page.getByRole('button', { name: 'Next', exact: true }).click()
+    await expect(workspacePages.getByRole('status')).toContainText(/26–28 of 28/)
+    const laterPageNames = await page.getByRole('region', { name: 'Workspace list' }).getByRole('link').allTextContents()
+    expect(new Set([...firstPage, ...laterPageNames]).size).toBe(28)
+    const laterPage = page.getByRole('region', { name: 'Workspace list' }).getByRole('link').first()
+    const laterPath = await laterPage.getAttribute('href')
+    await laterPage.click()
+    await expect(page).toHaveURL(origin + laterPath)
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Workspace summary' })).toBeVisible()
+    await page.goto(a + '/settings')
+    await page.getByRole('button', { name: 'Next members' }).click()
+    await expect(page).toHaveURL(/membersOffset=25$/)
+    await expect(page.getByText(/26–27 of 27/)).toBeVisible()
+    await page.goto(a + '/kbs')
+    await page.getByRole('button', { name: 'Next', exact: true }).click()
+    await expect(page).toHaveURL(/offset=25$/)
+    const kbPages = page.getByRole('navigation', { name: 'Knowledge base pages' })
+    await expect(kbPages.getByRole('status')).toContainText('26–26 of 26')
+    const lastKb = (await (await page.request.get(`${kbs}?offset=25&limit=25`)).json()).data[0] as { id: string; name: string }
+    expect((await observe(page, 'DELETE', `${kbs}/${lastKb.id}`, () => deleteKb(page, lastKb.name))).status()).toBe(204)
+    await expect(page).toHaveURL(origin + a + '/kbs')
+    await expect(kbPages.getByRole('status')).toContainText('1–25 of 25')
+  })
+})
