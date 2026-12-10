@@ -9,9 +9,11 @@ import subprocess
 import sys
 from collections import Counter
 from contextlib import ExitStack, asynccontextmanager, contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 from secrets import token_hex
 from tempfile import TemporaryDirectory
+from threading import Lock
 from time import monotonic, sleep
 from urllib.error import URLError
 from urllib.request import ProxyHandler, build_opener
@@ -19,7 +21,7 @@ from urllib.request import ProxyHandler, build_opener
 import psycopg
 from alembic import command
 from alembic.config import Config
-from fastapi import Request
+from fastapi import HTTPException, Request
 
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "backend"
@@ -98,31 +100,72 @@ def browser_application():
             "Disposable browser API database validation failed."
         ) from None
     counts: Counter[str] = Counter()
-    first_throttle = True
+    scope_for_check: ContextVar[dict | None] = ContextVar(
+        "browser_request_scope", default=None
+    )
+    actors: dict[tuple[str, str], str] = {}
+    budgets: dict[str, Counter[str]] = {}
+    budget_lock = Lock()
     lifespan = app.router.lifespan_context
 
     @app.middleware("http")
     async def count_requests(request: Request, call_next):
-        nonlocal first_throttle
-        response = await call_next(request)
+        scope_token = scope_for_check.set(request.scope)
+        try:
+            response = await call_next(request)
+        finally:
+            scope_for_check.reset(scope_token)
         route = getattr(request.scope.get("route"), "path_format", "")
         if route.startswith(("/api/v1/auth/", "/api/v1/workspaces")):
             # Route templates contain placeholders, never actual IDs or query values.
             family = f"{request.method} {route}"
             counts[family] += 1
-            if response.status_code == 429 and first_throttle:
-                first_throttle = False
-                print(f"Browser API first HTTP 429: {family}", flush=True)
         return response
 
     @asynccontextmanager
     async def report_request_counts(application):
         try:
             async with lifespan(application):
+                limiter = application.state.auth.rate
+                check = limiter.check
+
+                def record_check(bucket: str, identity: str, limit: int) -> None:
+                    outcome = "admitted"
+                    try:
+                        check(bucket, identity, limit)
+                    except HTTPException as error:
+                        outcome = "429" if error.status_code == 429 else "error"
+                        raise
+                    finally:
+                        scope = scope_for_check.get()
+                        if scope is not None:
+                            route = getattr(
+                                scope.get("route"), "path_format", "unknown"
+                            )
+                            family = f"{scope['method']} {route}"
+                            with budget_lock:
+                                key = (bucket, identity)
+                                if key not in actors:
+                                    actors[key] = f"{bucket}-{len(actors) + 1}"
+                                actor = actors[key]
+                                tally = budgets.setdefault(actor, Counter())
+                                if outcome == "429" and not tally["429 total"]:
+                                    print(
+                                        f"Browser API first HTTP 429: {actor} {family}",
+                                        flush=True,
+                                    )
+                                tally[f"{outcome} total"] += 1
+                                tally[f"{outcome} {family}"] += 1
+
+                limiter.check = record_check
                 yield
         finally:
             print(
                 f"Browser API request counts: {json.dumps(counts, sort_keys=True)}",
+                flush=True,
+            )
+            print(
+                f"Browser API actor budgets: {json.dumps(budgets, sort_keys=True)}",
                 flush=True,
             )
 
@@ -141,6 +184,26 @@ def fixture() -> None:
                     (email, password_hash),
                 )
             result = True
+        elif request["operation"] == "membership-scopes":
+            result = {}
+            for key in ("primary", "secondary"):
+                workspace = connection.execute(
+                    "INSERT INTO workspaces (name) VALUES (%s) RETURNING id::text",
+                    (request[key],),
+                ).fetchone()[0]
+                result[key] = workspace
+                result["adminId"] = connection.execute(
+                    "INSERT INTO memberships (workspace_id, user_id, role) "
+                    "SELECT %s, id, 'admin' FROM users WHERE email = %s RETURNING user_id::text",
+                    (workspace, request["admin"]),
+                ).fetchone()[0]
+            added = connection.execute(
+                "INSERT INTO memberships (workspace_id, user_id, role) "
+                "SELECT %s, id, 'member' FROM users WHERE email = %s",
+                (result["secondary"], request["member"]),
+            )
+            if added.rowcount != 1:
+                raise RuntimeError("Expected one disposable secondary member.")
         elif request["operation"] == "expire":
             result = connection.execute(
                 "UPDATE sessions SET expires_at = now() - interval '1 minute' "

@@ -38,10 +38,26 @@ async function enroll(page: Page, id: string, email: string, role: string, statu
   return (await response.json()).data
 }
 
-async function submitRole(page: Page, email: string, role: string) {
-  await page.getByLabel(`New role for ${email}`).selectOption(role)
-  await page.getByRole('button', { name: `Change role for ${email}`, exact: true }).click()
-  await page.getByRole('button', { name: 'Confirm role change' }).click()
+function memberRow(page: Page, email: string) {
+  return page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: email, exact: true }) })
+}
+
+async function confirmRoleChange(page: Page, email: string, role: 'admin' | 'manager' | 'member') {
+  const title = { admin: 'Administrator', manager: 'Manager', member: 'Member' }[role]
+  const row = memberRow(page, email)
+  await row.getByLabel(`New role for ${email}`).selectOption(role)
+  const change = row.getByRole('button', { name: `Change role for ${email}`, exact: true })
+  await expect(change).toBeEnabled()
+  await change.click()
+  const dialog = page.getByRole('dialog', { name: 'Change workspace role?' })
+  await expect(dialog).toContainText(`Change the role of ${email} to ${title}?`)
+  const confirm = dialog.getByRole('button', { name: 'Confirm role change', exact: true })
+  await expect(confirm).toBeEnabled()
+  return confirm
+}
+
+async function submitRole(page: Page, email: string, role: 'admin' | 'manager' | 'member') {
+  await (await confirmRoleChange(page, email, role)).click()
 }
 
 async function submitRemoval(page: Page, email: string) {
@@ -67,25 +83,38 @@ async function deleteKb(page: Page, name: string) {
 }
 
 async function workspaceFixture(browser: Browser, page: Page, use: (data: {
-  first: string; second: string; a: string; b: string; apiA: string; members: string; kbs: string
+  first: string; second: string; a: string; b: string; apiA: string; members: string; kbs: string; adminId?: string
   managerContext: BrowserContext; memberContext: BrowserContext; managerPage: Page; memberPage: Page
-}) => Promise<void>) {
+}) => Promise<void>, seedScopes = false) {
   await fixture('seed-accounts', { emails: [admin, manager, member], password })
   const managerContext = await browser.newContext({ baseURL: origin })
   const memberContext = await browser.newContext({ baseURL: origin })
   try {
     const managerPage = await managerContext.newPage()
     const memberPage = await memberContext.newPage()
-    await login(page, admin)
-    await login(managerPage, manager)
-    await login(memberPage, member)
-    const first = await createWorkspace(page, primary)
-    await page.getByRole('main').getByRole('link', { name: 'Workspaces', exact: true }).click()
-    const second = await createWorkspace(page, secondary)
+    const seeded = seedScopes ? await fixture<{ primary: string; secondary: string; adminId: string }>(
+      'membership-scopes', { primary, secondary, admin, member },
+    ) : undefined
+    let first: string
+    let second: string
+    if (seeded) {
+      first = seeded.primary
+      second = seeded.secondary
+      await login(page, admin, `/w/${first}/settings`)
+    } else {
+      await login(page, admin)
+      first = await createWorkspace(page, primary)
+      await page.getByRole('main').getByRole('link', { name: 'Workspaces', exact: true }).click()
+      second = await createWorkspace(page, secondary)
+    }
     const a = `/w/${first}`
     const b = `/w/${second}`
+    if (!seeded) {
+      await login(managerPage, manager)
+      await login(memberPage, member)
+    }
     const apiA = `${workspaces}/${first}`
-    await use({ first, second, a, b, apiA, members: `${apiA}/members`, kbs: `${apiA}/kbs`,
+    await use({ first, second, a, b, apiA, adminId: seeded?.adminId, members: `${apiA}/members`, kbs: `${apiA}/kbs`,
       managerContext, memberContext, managerPage, memberPage })
   } finally {
     await managerContext.close()
@@ -93,7 +122,7 @@ async function workspaceFixture(browser: Browser, page: Page, use: (data: {
   }
 }
 
-test('E05–E07 workspace switching, delayed rename and external membership changes', async ({ browser, page, context }) => {
+test('E05–E07 workspace switching, delayed rename and external membership changes', async ({ browser, page }) => {
   await workspaceFixture(browser, page, async ({ first, a, b, apiA, second, members, managerContext, managerPage, memberContext, memberPage }) => {
     await memberPage.goto(b + '/kbs')
     await expect(memberPage.getByRole('heading', { name: 'Workspace unavailable' })).toBeVisible()
@@ -132,12 +161,14 @@ test('E05–E07 workspace switching, delayed rename and external membership chan
     await managerPage.goto(a + '/settings')
     await expect(managerPage.getByRole('heading', { name: 'Members' })).toBeVisible()
     await expect(managerPage.getByText(admin, { exact: true })).toBeVisible()
-    expect((await csrfWrite(context, 'PATCH', rolePath, { role: 'manager' })).status()).toBe(200)
+    expect((await observe(page, 'PATCH', rolePath, () => submitRole(page, manager, 'manager'))).status()).toBe(200)
+    await expect(memberRow(page, manager).getByText('Manager', { exact: true })).toBeVisible()
     await managerPage.reload()
     await expect(managerPage.getByRole('heading', { name: 'Settings unavailable' })).toBeVisible()
     await expect(managerPage.getByText(admin, { exact: true })).toHaveCount(0)
 
-    expect((await observe(page, 'PATCH', rolePath, () => submitRole(page, manager, 'admin'))).status()).toBe(200)
+    const promote = await confirmRoleChange(page, manager, 'admin')
+    expect((await observe(page, 'PATCH', rolePath, () => promote.click())).status()).toBe(200)
     await managerPage.reload()
     await expect(managerPage.getByRole('heading', { name: 'Members' })).toBeVisible()
     expect((await observe(managerPage, 'DELETE', rolePath, () => submitRemoval(managerPage, manager))).status()).toBe(204)
@@ -147,15 +178,13 @@ test('E05–E07 workspace switching, delayed rename and external membership chan
   })
 })
 
-test('E08–E11 administer memberships and isolate access changes', async ({ browser, page, context }) => {
-  await workspaceFixture(browser, page, async ({ first, second, a, b, members, managerContext, memberContext, managerPage, memberPage }) => {
-    await switchToPrimarySettings(page)
+test('E08–E11 administer memberships and isolate access changes', async ({ browser, page }) => {
+  await workspaceFixture(browser, page, async ({ first, second, a, b, members, adminId, managerContext, memberContext, managerPage, memberPage }) => {
     await expect(page.getByRole('heading', { name: 'Members' })).toBeVisible()
     await expect(page.getByRole('button', { name: `Change role for ${admin}`, exact: true })).toBeVisible()
     await accessibility(page, 'workspace settings and membership')
     const updatePath = (userId: string) => `${members}/${userId}`
-    const listing = (await (await context.request.get(members)).json()).data
-    const adminId = listing.find((row: { email: string }) => row.email === admin).user_id
+    if (!adminId) throw new Error('Expected the disposable administrator fixture ID')
     expect((await observe(page, 'PATCH', updatePath(adminId), () => submitRole(page, admin, 'member'))).status()).toBe(409)
     await expect(page.getByRole('alert')).toContainText(/admin/i)
     expect((await observe(page, 'DELETE', updatePath(adminId), () => submitRemoval(page, admin))).status()).toBe(409)
@@ -166,15 +195,15 @@ test('E08–E11 administer memberships and isolate access changes', async ({ bro
     await expect(page.getByRole('alert')).toContainText('already a member')
     await enroll(page, first, 'missing-browser-account@northstar.example', 'member', 404)
     await expect(page.getByRole('alert')).toContainText('No registered account')
-    const memberRow = await enroll(page, first, member, 'member')
-    expect(memberRow.role).toBe('member')
+    const enrolledMember = await enroll(page, first, member, 'member')
+    expect(enrolledMember.role).toBe('member')
     await expect(page.getByRole('row', { name: new RegExp(member) })).toBeVisible()
     for (const email of [admin, manager, member]) {
-      const row = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: email, exact: true }) })
+      const row = memberRow(page, email)
       const button = row.getByRole('button', { name: `Change role for ${email}`, exact: true })
       await expect(button).toHaveText('Change role')
     }
-    await managerPage.goto(a + '/settings')
+    await login(managerPage, manager, a + '/settings')
     await expect(managerPage.getByRole('heading', { name: 'Settings unavailable' })).toBeVisible()
     await expect(managerPage.getByText(member, { exact: true })).toHaveCount(0)
     expect((await managerContext.request.get(members)).status()).toBe(403)
@@ -233,15 +262,22 @@ test('E08–E11 administer memberships and isolate access changes', async ({ bro
       await expect(trigger).toBeFocused()
     }
     await page.setViewportSize({ width: 1280, height: 900 })
-    expect((await csrfWrite(context, 'POST', `${workspaces}/${second}/members`, { email: member, role: 'member' })).status()).toBe(201)
     const conversations = await fixture<Record<string, string>>('seed-conversations', { workspaces: [first, second], email: member })
-    await memberPage.goto(a)
+    await login(memberPage, member, a)
     await expect(memberPage.getByRole('heading', { name: primary })).toBeVisible()
-    const removalGate = await holdResponse(page, 'DELETE', updatePath(memberRow.user_id))
+    const removalGate = await holdResponse(page, 'DELETE', updatePath(enrolledMember.user_id))
     try {
       await submitRemoval(page, member)
       expect(await removalGate.start).toBe(204)
-      await page.getByRole('button', { name: 'Switch workspace' }).click()
+      const [picker] = await Promise.all([
+        page.waitForResponse(response => {
+          const url = new URL(response.url())
+          return response.request().method() === 'GET' && url.pathname === workspaces &&
+            url.searchParams.get('limit') === '25' && url.searchParams.get('offset') === '0'
+        }),
+        page.getByRole('button', { name: 'Switch workspace' }).click(),
+      ])
+      expect(picker.status(), 'Workspace picker list while removal response is held').toBe(200)
       await page.getByRole('link', { name: new RegExp(secondary) }).click()
       await expect(page).toHaveURL(origin + b)
     } finally { removalGate.unblock() }
@@ -255,7 +291,7 @@ test('E08–E11 administer memberships and isolate access changes', async ({ bro
     expect(await fixture('conversation-exists', { conversation: conversations[second] })).toBe(true)
     await memberPage.goto(b)
     await expect(memberPage.getByRole('heading', { name: secondary })).toBeVisible()
-  })
+  }, true)
 })
 
 test('E12–E15 authorize knowledge bases and isolate delayed responses', async ({ browser, page, context }) => {
