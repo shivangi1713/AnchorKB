@@ -162,7 +162,7 @@ test('E05–E07 workspace switching, delayed rename and external membership chan
     await expect(managerPage.getByRole('heading', { name: 'Members' })).toBeVisible()
     await expect(managerPage.getByText(admin, { exact: true })).toBeVisible()
     expect((await observe(page, 'PATCH', rolePath, () => submitRole(page, manager, 'manager'))).status()).toBe(200)
-    await expect(memberRow(page, manager).getByText('Manager', { exact: true })).toBeVisible()
+    await expect(memberRow(page, manager).locator('.status-badge')).toHaveText('Manager')
     await managerPage.reload()
     await expect(managerPage.getByRole('heading', { name: 'Settings unavailable' })).toBeVisible()
     await expect(managerPage.getByText(admin, { exact: true })).toHaveCount(0)
