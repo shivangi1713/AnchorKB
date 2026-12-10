@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { expect } from '@playwright/test'
-import type { BrowserContext, Page, Response } from '@playwright/test'
+import type { BrowserContext, Page, Request, Response } from '@playwright/test'
 
 export const origin = process.env.ANCHORKB_BROWSER_URL!
 export const password = randomBytes(24).toString('hex')
@@ -34,12 +34,17 @@ export function fixture<T>(operation: string, fields: Record<string, unknown>): 
 }
 
 export async function credentials(page: Page, email: string, secret = password) {
+  await expect(page.getByLabel('Email address')).toBeEditable()
   await page.getByLabel('Email address').fill(email)
   // Avoid recording the password in a Playwright fill-action diagnostic.
   await page.getByLabel('Password', { exact: true }).evaluate((field: HTMLInputElement, value) => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, value)
     field.dispatchEvent(new Event('input', { bubbles: true }))
   }, secret)
+  expect(await page.getByLabel('Email address').evaluate((field: HTMLInputElement, value) => field.value === value, email),
+    'Email field contains the intended synthetic account').toBe(true)
+  expect(await page.getByLabel('Password', { exact: true }).evaluate((field: HTMLInputElement, value) => field.value === value, secret),
+    'Password field contains the intended synthetic value').toBe(true)
 }
 
 export async function login(page: Page, email: string, destination = '/workspaces') {
@@ -52,17 +57,42 @@ export async function login(page: Page, email: string, destination = '/workspace
 }
 
 export async function observe(page: Page, method: string, path: string, action: () => Promise<unknown>): Promise<Response> {
-  const response = page.waitForResponse(item => new URL(item.url()).pathname === path && item.request().method() === method)
-  const [result] = await Promise.all([response, action()])
-  return result
+  let dispatched = false
+  let failed = false
+  const matches = (item: Request) => new URL(item.url()).pathname === path && item.method() === method
+  const onRequest = (item: Request) => { if (matches(item)) dispatched = true }
+  const onFailure = (item: Request) => { if (matches(item)) failed = true }
+  page.on('request', onRequest)
+  page.on('requestfailed', onFailure)
+  try {
+    const response = page.waitForResponse(item => matches(item.request())).catch(() => {
+      const state = failed ? 'request failed before a response' : dispatched ? 'request sent but no response observed' : 'request was not observed'
+      throw new Error(`${method} ${path}: ${state}`)
+    })
+    const [result] = await Promise.all([response, action()])
+    return result
+  } finally {
+    page.off('request', onRequest)
+    page.off('requestfailed', onFailure)
+  }
+}
+
+function safeAxeSelector(selector: unknown): string {
+  if (typeof selector !== 'string') return '[nested target]'
+  // Keep structural selectors useful without echoing attribute values or IDs.
+  const structural = selector.replace(/\[[^\]]*\]/g, '[attribute]').replace(/#[^\s.:[>+~]+/g, '[id]')
+  return /^[A-Za-z0-9_ .:[\]()>+~-]+$/.test(structural) ? structural : '[redacted target]'
 }
 
 export async function accessibility(page: Page, label: string) {
   const result = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
-  expect(result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), label).toEqual([])
-  const incomplete = result.incomplete.map(rule => rule.id).join(', ')
-  console.log(`Axe checked ${label} (${result.passes.length} rules passed, manual review: ${incomplete || 'none flagged'})`)
+  const summarize = ({ id, nodes }: (typeof result.violations)[number]) => ({
+    id, targets: nodes.map(node => node.target.map(safeAxeSelector)),
+  })
+  if (result.incomplete.length) console.log(`Axe manual review ${label}: ${JSON.stringify(result.incomplete.map(summarize))}`)
+  expect(result.violations.map(summarize), label).toEqual([])
+  console.log(`Axe checked ${label} (${result.passes.length} rules passed)`)
 }
 
 export async function noPersistentSecrets(page: Page, context: BrowserContext) {

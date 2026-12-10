@@ -27,7 +27,7 @@ async function enroll(page: Page, id: string, email: string, role: string, statu
 
 async function submitRole(page: Page, email: string, role: string) {
   await page.getByLabel(`New role for ${email}`).selectOption(role)
-  await page.getByRole('button', { name: `Review role change for ${email}` }).click()
+  await page.getByRole('button', { name: `Change role for ${email}`, exact: true }).click()
   await page.getByRole('button', { name: 'Confirm role change' }).click()
 }
 
@@ -119,6 +119,7 @@ test('E08–E11 administer memberships and isolate access changes', async ({ bro
   await workspaceFixture(browser, page, async ({ first, second, a, b, apiA, members, managerContext, memberContext, managerPage, memberPage }) => {
     await page.goto(a + '/settings')
     await expect(page.getByRole('heading', { name: 'Members' })).toBeVisible()
+    await expect(page.getByRole('button', { name: `Change role for ${admin}`, exact: true })).toBeVisible()
     await accessibility(page, 'workspace settings and membership')
     const updatePath = (userId: string) => `${members}/${userId}`
     const listing = (await (await context.request.get(members)).json()).data
@@ -136,6 +137,11 @@ test('E08–E11 administer memberships and isolate access changes', async ({ bro
     const memberRow = await enroll(page, first, member, 'member')
     expect(memberRow.role).toBe('member')
     await expect(page.getByRole('row', { name: new RegExp(member) })).toBeVisible()
+    for (const email of [admin, manager, member]) {
+      const row = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: email, exact: true }) })
+      const button = row.getByRole('button', { name: `Change role for ${email}`, exact: true })
+      await expect(button).toHaveText('Change role')
+    }
     await managerPage.goto(a + '/settings')
     await expect(managerPage.getByRole('heading', { name: 'Settings unavailable' })).toBeVisible()
     await expect(managerPage.getByText(member, { exact: true })).toHaveCount(0)
@@ -320,6 +326,13 @@ test('E12–E15 authorize knowledge bases and isolate delayed responses', async 
     await page.goto(a + '/kbs')
     await expect(page.getByText(delayedName, { exact: true })).toBeVisible()
 
+    await noPersistentSecrets(page, context)
+  })
+})
+
+test('E05 E08 E12 E15 verify delayed read isolation, scope, totals and pagination recovery', async ({ browser, page }) => {
+  await workspaceFixture(browser, page, async ({ first, second, a, b, kbs }) => {
+    await fixture('page-data', { workspace: first, email: admin, other_workspace: second, other_email: manager })
     await page.goto(a)
     await expect(page.getByRole('heading', { name: primary })).toBeVisible()
     const readGate = await holdResponse(page, 'GET', kbs)
@@ -327,19 +340,18 @@ test('E12–E15 authorize knowledge bases and isolate delayed responses', async 
       await page.getByRole('link', { name: 'Knowledge bases' }).click()
       expect(await readGate.start).toBe(200)
       await page.getByRole('button', { name: 'Switch workspace' }).click()
+      await page.getByRole('navigation', { name: 'Workspace pages' }).getByRole('button', { name: 'Next', exact: true }).click()
       await page.getByRole('link', { name: new RegExp(secondary) }).click()
+      await page.getByRole('link', { name: 'Knowledge bases' }).click()
+      await expect(page).toHaveURL(origin + b + '/kbs')
+      await expect(page.getByText('Separate paging catalog', { exact: true })).toBeVisible()
     } finally { readGate.unblock() }
     await readGate.done
-    await expect(page).toHaveURL(origin + b)
-    await expect(page.getByText(delayedName, { exact: true })).toHaveCount(0)
+    await expect(page).toHaveURL(origin + b + '/kbs')
+    await expect(page.getByText('Separate paging catalog', { exact: true })).toBeVisible()
+    await expect(page.getByText(/^Paging knowledge base /)).toHaveCount(0)
     await page.unrouteAll({ behavior: 'wait' })
-    await noPersistentSecrets(page, context)
-  })
-})
 
-test('E05 E08 E12 E15 verify scope, totals and pagination recovery', async ({ browser, page }) => {
-  await workspaceFixture(browser, page, async ({ first, second, a, kbs }) => {
-    await fixture('page-data', { workspace: first, email: admin, other_workspace: second, other_email: manager })
     await page.goto('/workspaces')
     const workspacePages = page.getByRole('navigation', { name: 'Workspace pages' })
     await expect(workspacePages.getByRole('status')).toContainText(/of 28/)

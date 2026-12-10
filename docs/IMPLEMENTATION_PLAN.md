@@ -102,7 +102,7 @@ Preflight complete. TSK03–TSK04 frontend integration is MVP priority P0. Split
 
 **P2.5.5 — Knowledge-base UI (2–3 h).** Complete. PR #15 merged E12–E15 at `834153c`. Hosted run #12 passed with 130 Pytest and 149 Vitest tests. [Native evidence](TEST_REPORT.md#p255-knowledge-base-ui-local-acceptance) · [Hosted evidence](TEST_REPORT.md#p255-hosted-acceptance)
 
-**P2.5.6 — Integrated browser, accessibility and security acceptance (4–6 h).** Awaiting verification on `feat/phase-2-browser-verification`. Windows regressions, the dependency audit and the approved shell-only download passed. Windows Playwright is resource-blocked. With explicit approval, make a provisional feature-branch checkpoint for all eight Playwright tests and Axe on public GitHub Actions. Targeted manual Edge checks remain required when resources allow. [Integrated browser plan](#p256--integrated-browser-and-accessibility-preflight) · [Browser verification](BROWSER_VERIFICATION.md)
+**P2.5.6 — Integrated browser, accessibility and security acceptance (4–6 h).** Corrective checkpoint on `feat/phase-2-browser-verification`. First hosted run #13 identified three browser failures. The approved correction narrows registration diagnostics, fixes the membership button's accessible name, and moves delayed KB reads into the independent pagination case. All eight browser cases and 18 Axe scans remain required. Draft PR #16 awaits a corrective hosted run and targeted manual Edge checks. Windows Playwright remains resource-blocked. [Hosted failure evidence](TEST_REPORT.md#p256-hosted-run-13) · [Browser verification](BROWSER_VERIFICATION.md)
 
 #### Dependency and resource checkpoints
 

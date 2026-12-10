@@ -29,7 +29,11 @@ sys.path[:0] = [str(BACKEND), str(BACKEND / "tests")]
 from app.auth.security import Passwords
 from app.config import MigrationSettings, Settings
 from app.main import create_app
-from migration_database import DATABASE_MARKER, disposable_database
+from migration_database import (
+    DATABASE_MARKER,
+    TestDatabaseSettings,
+    disposable_database,
+)
 
 
 def browser_cache() -> Path:
@@ -262,9 +266,35 @@ def wait_for(url, child, expected):
     raise RuntimeError("Browser test service readiness timed out.")
 
 
+def confirm_cleanup(name: str, artifacts: str, children) -> None:
+    if any(child.poll() is None for child in children):
+        raise RuntimeError("A tracked browser batch process is still running.")
+    if Path(artifacts).exists():
+        raise RuntimeError("The temporary browser-run directory still exists.")
+    settings = TestDatabaseSettings()
+    with psycopg.connect(
+        host=settings.db_host,
+        port=settings.db_port,
+        dbname="postgres",
+        user=settings.db_bootstrap_user,
+        password=settings.db_bootstrap_password.get_secret_value(),
+        connect_timeout=2,
+    ) as connection:
+        remains = connection.execute(
+            "SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = %s)", (name,)
+        ).fetchone()
+    if remains != (False,):
+        raise RuntimeError("The disposable browser database still exists.")
+    print(
+        "Cleanup verified: tracked processes exited, temporary browser data and disposable database removed.",
+        flush=True,
+    )
+
+
 def verify_suite(spec: str | None, *options: str, manual: bool = False) -> None:
     development = MigrationSettings().db_name
     browser_root = browser_cache() if spec else None
+    code = 0
     with (
         disposable_database() as name,
         TemporaryDirectory(
@@ -371,6 +401,7 @@ def verify_suite(spec: str | None, *options: str, manual: bool = False) -> None:
                     "--strictPort",
                 )
             )
+            children = [backend, frontend]
             wait_for(web + "/", frontend, b'id="root"')
             wait_for(web + "/api/v1/health/ready", frontend, b'"status":"ok"')
             print(
@@ -392,13 +423,11 @@ def verify_suite(spec: str | None, *options: str, manual: bool = False) -> None:
                         *options,
                     )
                 )
-                if code := browser.wait():
-                    raise subprocess.CalledProcessError(
-                        code, "Playwright browser verification"
-                    )
-    print(
-        "Browser services, temporary browser data and disposable database cleaned up."
-    )
+                children.append(browser)
+                code = browser.wait()
+    confirm_cleanup(name, artifacts, children)
+    if code:
+        raise subprocess.CalledProcessError(code, "Playwright browser verification")
 
 
 def verify_browser(specs: tuple[str, ...]) -> None:

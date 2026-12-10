@@ -28,9 +28,17 @@ test('E01–E04 registration, session recovery, expiry and revocation', async ({
   await expect(page.getByRole('status')).toContainText('Account created')
   expect((await context.cookies()).some(cookie => cookie.name === 'anchorkb_session')).toBe(false)
   await page.getByRole('link', { name: 'Create an account' }).click()
+  await expect(page).toHaveURL(origin + '/register')
+  await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible()
+  const duplicateForm = page.locator('form').filter({ has: page.getByRole('button', { name: 'Create account', exact: true }) })
+  await expect(duplicateForm).toHaveAttribute('aria-busy', 'false')
   await credentials(page, admin)
-  expect((await observe(page, 'POST', '/api/v1/auth/register', register)).status()).toBe(409)
+  const duplicateSubmit = duplicateForm.getByRole('button', { name: 'Create account', exact: true })
+  await expect(duplicateSubmit).toBeEnabled()
+  expect((await observe(page, 'POST', '/api/v1/auth/register', () => duplicateSubmit.click())).status(),
+    'Duplicate registration HTTP status').toBe(409)
   await expect(page.getByLabel('Email address')).toHaveAttribute('aria-invalid', 'true')
+  await expect(page.getByText('An account already exists for this email.')).toBeVisible()
   await page.getByRole('link', { name: 'Sign in', exact: true }).last().click()
 
   await credentials(page, admin, 'incorrect-synthetic-password')
