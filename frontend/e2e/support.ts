@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { expect } from '@playwright/test'
-import type { BrowserContext, Page, Request, Response } from '@playwright/test'
+import type { BrowserContext, Locator, Page, Request, Response } from '@playwright/test'
 
 export const origin = process.env.ANCHORKB_BROWSER_URL!
 export const password = randomBytes(24).toString('hex')
@@ -33,25 +33,40 @@ export function fixture<T>(operation: string, fields: Record<string, unknown>): 
   })
 }
 
-export async function credentials(page: Page, email: string, secret = password) {
-  await expect(page.getByLabel('Email address')).toBeEditable()
-  await page.getByLabel('Email address').fill(email)
+export async function authForm(page: Page, mode: 'register' | 'login') {
+  const title = mode === 'register' ? 'Create your account' : 'Sign in to AnchorKB'
+  const label = mode === 'register' ? 'Create account' : 'Sign in'
+  await expect(page).toHaveURL(origin + '/' + mode)
+  const panel = page.getByRole('region', { name: title, exact: true })
+  const form = panel.locator('form')
+  const submit = form.getByRole('button', { name: label, exact: true })
+  await expect(form).toHaveAttribute('aria-busy', 'false')
+  await expect(submit).toBeEnabled()
+  return { panel, form, submit }
+}
+
+export async function credentials(form: Locator, email: string, secret = password) {
+  const emailField = form.getByLabel('Email address', { exact: true })
+  const passwordField = form.getByLabel('Password', { exact: true })
+  await expect(emailField).toBeEditable()
+  await expect(passwordField).toBeEditable()
+  await emailField.fill(email)
   // Avoid recording the password in a Playwright fill-action diagnostic.
-  await page.getByLabel('Password', { exact: true }).evaluate((field: HTMLInputElement, value) => {
+  await passwordField.evaluate((field: HTMLInputElement, value) => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, value)
     field.dispatchEvent(new Event('input', { bubbles: true }))
   }, secret)
-  expect(await page.getByLabel('Email address').evaluate((field: HTMLInputElement, value) => field.value === value, email),
+  expect(await emailField.evaluate((field: HTMLInputElement, value) => field.value === value, email),
     'Email field contains the intended synthetic account').toBe(true)
-  expect(await page.getByLabel('Password', { exact: true }).evaluate((field: HTMLInputElement, value) => field.value === value, secret),
+  expect(await passwordField.evaluate((field: HTMLInputElement, value) => field.value === value, secret),
     'Password field contains the intended synthetic value').toBe(true)
 }
 
 export async function login(page: Page, email: string, destination = '/workspaces') {
   await page.goto(destination)
-  await expect(page.getByRole('heading', { name: 'Sign in to AnchorKB' })).toBeVisible()
-  await credentials(page, email)
-  const response = await observe(page, 'POST', '/api/v1/auth/login', () => page.getByRole('button', { name: 'Sign in' }).click())
+  const { form, submit } = await authForm(page, 'login')
+  await credentials(form, email)
+  const response = await observe(page, 'POST', '/api/v1/auth/login', () => submit.click())
   expect(response.status()).toBe(200)
   await expect(page).toHaveURL(origin + destination)
 }

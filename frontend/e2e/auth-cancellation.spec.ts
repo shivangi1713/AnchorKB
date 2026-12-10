@@ -1,20 +1,20 @@
 import { expect, test } from '@playwright/test'
-import { admin, credentials, holdResponse, login, manager, me, member, noPersistentSecrets, observe, origin } from './support'
+import { admin, authForm, credentials, holdResponse, login, manager, me, member, noPersistentSecrets, observe, origin } from './support'
 
 test('cancel a delayed login, revoke the cookie and sign in as a different identity', async ({ page, context }) => {
   for (const email of [admin, manager, member]) {
     await page.goto('/register')
-    await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible()
-    await credentials(page, email)
-    expect((await observe(page, 'POST', '/api/v1/auth/register', () => page.getByRole('button', { name: 'Create account' }).click())).status()).toBe(201)
+    const register = await authForm(page, 'register')
+    await credentials(register.form, email)
+    expect((await observe(page, 'POST', '/api/v1/auth/register', () => register.submit.click())).status()).toBe(201)
     await expect(page.getByRole('status')).toContainText('Account created')
   }
   await page.goto('/account')
-  await expect(page).toHaveURL(/\/login$/)
-  await credentials(page, admin)
+  const signIn = await authForm(page, 'login')
+  await credentials(signIn.form, admin)
   const delayed = await holdResponse(page, 'POST', '/api/v1/auth/login')
   try {
-    await page.getByRole('button', { name: 'Sign in' }).click()
+    await signIn.submit.click()
     expect(await delayed.start).toBe(200)
     await page.getByRole('button', { name: 'Cancel sign-in' }).click()
     await expect(page.getByRole('status')).toContainText('Signing out…')

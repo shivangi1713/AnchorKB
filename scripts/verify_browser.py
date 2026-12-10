@@ -7,7 +7,8 @@ import signal
 import socket
 import subprocess
 import sys
-from contextlib import ExitStack, contextmanager
+from collections import Counter
+from contextlib import ExitStack, asynccontextmanager, contextmanager
 from pathlib import Path
 from secrets import token_hex
 from tempfile import TemporaryDirectory
@@ -18,6 +19,7 @@ from urllib.request import ProxyHandler, build_opener
 import psycopg
 from alembic import command
 from alembic.config import Config
+from fastapi import Request
 
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "backend"
@@ -90,11 +92,42 @@ def runtime_database():
 def browser_application():
     try:
         with runtime_database():
-            return create_app(Settings())
+            app = create_app(Settings())
     except (RuntimeError, ValueError, psycopg.Error):
         raise RuntimeError(
             "Disposable browser API database validation failed."
         ) from None
+    counts: Counter[str] = Counter()
+    first_throttle = True
+    lifespan = app.router.lifespan_context
+
+    @app.middleware("http")
+    async def count_requests(request: Request, call_next):
+        nonlocal first_throttle
+        response = await call_next(request)
+        route = getattr(request.scope.get("route"), "path_format", "")
+        if route.startswith(("/api/v1/auth/", "/api/v1/workspaces")):
+            # Route templates contain placeholders, never actual IDs or query values.
+            family = f"{request.method} {route}"
+            counts[family] += 1
+            if response.status_code == 429 and first_throttle:
+                first_throttle = False
+                print(f"Browser API first HTTP 429: {family}", flush=True)
+        return response
+
+    @asynccontextmanager
+    async def report_request_counts(application):
+        try:
+            async with lifespan(application):
+                yield
+        finally:
+            print(
+                f"Browser API request counts: {json.dumps(counts, sort_keys=True)}",
+                flush=True,
+            )
+
+    app.router.lifespan_context = report_request_counts
+    return app
 
 
 def fixture() -> None:
