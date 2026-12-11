@@ -831,3 +831,29 @@ Source review found a second focus loss when the switcher replaces **Retry** wit
 The public repository's `AnchorKB checks` workflow is active and supports manual dispatch from the default branch. The feature branch workflow runs the regression and the eight browser cases with a single pinned Chromium worker and disposes of the runner fixture. The follow-up's responsive, keyboard, retry, pagination, Escape, focus indicator and rendered contrast assertions are in that matrix. Source review establishes coverage. The approved checkpoint still needs an updated hosted run and targeted native Edge and Narrator evidence. [Coverage and dispatch procedure](BROWSER_VERIFICATION.md#coverage-of-the-switcher-follow-up)
 
 Read-only memory inspection found 831 and 951 MiB available. The three processes in the original manual launcher used about 49 MiB of combined working set. PostgreSQL was healthy and reported about 82 MiB of container memory usage. Closing the manual session normally after collecting results remains part of acceptance. The measured launcher memory is too small to account for the gap to 2 GiB. No essential service was stopped, and no memory or database setting was changed. Use the hosted runner for automated acceptance when local memory remains below the guard.
+
+### Provisional checkpoint resume
+
+Verified local commit `9805d357a34bdddaa9018f2182fc2c415d76fdc3` on `feat/phase-2-browser-verification`. It modifies eight Phase 2 paths and excludes the unstaged Phase 3 roadmap hunk. GitHub reported draft PR #16 and the latest completed run #16 on `63cc058`. The new commit awaits push approval and a separate approved hosted dispatch. Playwright discovery on the committed source succeeded with eight cases across three files.
+
+The original manual fixture and its temporary directory were present, and its PowerShell launcher was still active. The Vite root, proxied liveness and proxied readiness returned HTTP 200. Read-only database inspection matched development identity `16384`, revision `001_initial`, pgvector `0.8.7` and zero rows across all 14 application tables. Windows reported 675 MiB and then 842 MiB available against the 2 GiB guard. Browser execution, the native Edge and Narrator results, and normal shutdown of the original launcher remain pending.
+
+### Phase 2 checkpoint push
+
+After owner approval, pushed the exact commit `9805d357a34bdddaa9018f2182fc2c415d76fdc3` to `refs/heads/feat/phase-2-browser-verification` on `origin`. Git reported a fast-forward from `63cc058`. `git ls-remote` confirmed the new feature ref and `main` at `834153c`. A fresh GitHub API request confirmed draft PR #16 at `9805d35` against `834153c`. The index was empty, and the four working-tree documentation edits remained local. The public repository's `AnchorKB checks` workflow is active. The hosted run on this commit awaits separate dispatch approval. [Draft PR #16](https://github.com/shivangi1713/AnchorKB/pull/16) · [AnchorKB checks](https://github.com/shivangi1713/AnchorKB/actions/workflows/ci.yml)
+
+### P2.5.6 hosted run #17
+
+Dispatched once after explicit approval. GitHub confirmed `workflow_dispatch`, attempt 1, branch `feat/phase-2-browser-verification` and exact SHA `9805d357a34bdddaa9018f2182fc2c415d76fdc3`. Run #17 failed after 2 min 56 s. The `verify` job took 2 min 51 s. Results below come from the job metadata and authenticated log archive. [Run #17](https://github.com/shivangi1713/AnchorKB/actions/runs/48783024264) · [Verify job](https://github.com/shivangi1713/AnchorKB/actions/runs/48783024264/job/149976119385)
+
+| Check | Observed outcome |
+| --- | --- |
+| Regression and security | Locked setup, dependencies, Ruff, API contract and types, ESLint, TypeScript and Vite build passed. **130 Pytest passed** in 22.32 s and **149 Vitest passed** across 12 files. Auth, membership and knowledge-base browser cases passed. The previous vulnerability audits still apply to the same dependency locks. |
+| Browser and Axe | **Seven passed, one failed, zero skipped**. **17 scans passed** with no violations. E05–E07 timed out after 15 seconds waiting for the switcher error alert, so the switcher Axe scan, keyboard retry, contrast readings and later workspace assertions for that case were unreached. The separate pagination case passed its switcher focus and scope checks. |
+| Cleanup | All six batches emitted `Cleanup verified`, including the failure. The runner removed its own database container, network and volume in the always-run step. Extracted log sections contained no matches for configured local secret values. |
+
+### Run #17 corrective verification
+
+The failed assertion was at `frontend/e2e/workspace.spec.ts:156` on `9805d35`. Source review showed React StrictMode and TanStack Query's cancellation when the last observer unmounts. An in-memory exercise using the installed `QueryClient` and `QueryObserver` unsubscribed and resubscribed during the initial read. It reproduced a canceled request consuming a one-shot failure, a succeeding replacement read and an absent error state. Keeping the failure active made the replacement read report the error, then an explicit retry succeeded once the failure was removed. The hosted archive reports the missing alert and aggregate request counts, so it does not identify which request consumed the original interception.
+
+The updated browser fixture matches `GET /api/v1/workspaces` with offset 0 and limit 25 for response observation, holds the simulated 503 through the observed alert and removes the route in `finally` before testing keyboard Retry. It asserts both exact response statuses and retains focus, contrast and the subsequent workspace checks. Targeted ESLint, `tsc --noEmit`, eight-case Playwright discovery and `git diff --check` passed. Windows had 1,129 MiB available against the 2 GiB guard. The updated browser test remains unverified. Production code, dependency locks and the CI workflow are outside this correction.

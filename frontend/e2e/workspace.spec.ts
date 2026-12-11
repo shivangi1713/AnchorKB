@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import type { Browser, BrowserContext, Locator, Page } from '@playwright/test'
+import type { Browser, BrowserContext, Locator, Page, Route } from '@playwright/test'
 import { accessibility, admin, csrfWrite, fixture, holdResponse, keyboardFocus, login, manager, member, me, noHorizontalScroll, noPersistentSecrets, observe, origin, password, workspaces } from './support'
 
 const primary = 'Northstar Operations'
@@ -150,12 +150,23 @@ test('E05–E07 workspace switching, delayed rename and external membership chan
     await accessibility(page, 'workspace dashboard')
     const switcher = page.getByRole('button', { name: 'Switch workspace' })
     const panel = page.getByRole('region', { name: 'Available workspaces' })
-    await page.route(url => url.pathname === workspaces && url.searchParams.get('limit') === '25',
-      route => route.fulfill({ status: 503 }), { times: 1 })
-    await switcher.click()
-    await expect(panel.getByRole('alert')).toContainText('Workspaces could not be loaded.')
+    const firstPickerPage = (url: URL) => url.pathname === workspaces
+      && url.searchParams.get('offset') === '0' && url.searchParams.get('limit') === '25'
+    const waitForPickerRead = () => page.waitForResponse(response => response.request().method() === 'GET'
+      && firstPickerPage(new URL(response.url())))
+    const unavailable = (route: Route) => route.fulfill({ status: 503 })
+    // A canceled read can consume an interception during StrictMode's remount.
+    await page.route(firstPickerPage, unavailable)
+    try {
+      const [failure] = await Promise.all([waitForPickerRead(), switcher.click()])
+      expect(failure.status()).toBe(503)
+      await expect(panel.getByRole('alert')).toContainText('Workspaces could not be loaded.')
+    } finally {
+      await page.unroute(firstPickerPage, unavailable)
+    }
     const retry = panel.getByRole('button', { name: 'Retry' })
-    expect((await observe(page, 'GET', workspaces, () => retry.press('Enter'))).status()).toBe(200)
+    const [recovered] = await Promise.all([waitForPickerRead(), retry.press('Enter')])
+    expect(recovered.status()).toBe(200)
     const destination = panel.getByRole('link', { name: new RegExp(secondary) })
     await expect(destination).toBeVisible()
     await expect(panel).toBeFocused()
