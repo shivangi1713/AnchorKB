@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: anchorkb-manual-ci
+  group: anchorkb-manual-ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -15,6 +15,8 @@ jobs:
     if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      COMPOSE_PROJECT_NAME: anchorkb-ci-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,6 +39,15 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Run backend and frontend checks
         run: python scripts/verify.py
+      - name: Install locked Chromium Headless Shell
+        working-directory: frontend
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/anchorkb-playwright-browsers
+        run: node node_modules/playwright/cli.js install --with-deps --only-shell chromium
+      - name: Run integrated browser and accessibility checks
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/anchorkb-playwright-browsers
+        run: python scripts/verify_browser.py
       - name: Dispose of the runner database
         if: always()
         run: |

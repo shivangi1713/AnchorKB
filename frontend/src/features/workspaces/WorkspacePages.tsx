@@ -59,23 +59,33 @@ function WorkspaceLinks({ data, activeId }: { data: Workspace[]; activeId?: stri
   </ul>
 }
 
-function PickerPages({ auth, activeId }: { auth: WorkspaceAuth; activeId: string }) {
+function PickerPages({ auth, activeId, focusPanel }: {
+  auth: WorkspaceAuth; activeId: string; focusPanel: () => void
+}) {
   const [offset, setOffset] = useState(0)
   const query = useWorkspacePage(auth, offset)
+  function changePage(nextOffset: number) {
+    focusPanel()
+    setOffset(nextOffset)
+  }
   if (query.isError || query.isFetching || !query.data) return <WorkspaceFeedback key={query.errorUpdatedAt}
-    error={query.error} retry={() => void query.refetch()} loading={query.isFetching} />
+    error={query.error} retry={() => {
+      focusPanel()
+      void query.refetch()
+    }} loading={query.isFetching} />
   const lastOffset = lastWorkspaceOffset(query.data.page.total)
   if (offset > lastOffset) return <button className="button button-secondary" type="button"
-    onClick={() => setOffset(lastOffset)}>Return to available workspaces</button>
+    onClick={() => changePage(lastOffset)}>Return to available workspaces</button>
   return <>
     <WorkspaceLinks data={query.data.data} activeId={activeId} />
-    <WorkspacePagination page={query.data.page} onPage={setOffset} />
+    <WorkspacePagination page={query.data.page} onPage={changePage} />
   </>
 }
 
 function WorkspacePicker({ auth, id }: { auth: WorkspaceAuth; id: string }) {
   const [open, setOpen] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
   return <div className="workspace-picker" onKeyDown={event => {
     if (event.key === 'Escape' && open) {
       event.preventDefault()
@@ -85,8 +95,12 @@ function WorkspacePicker({ auth, id }: { auth: WorkspaceAuth; id: string }) {
   }}>
     <button ref={trigger} className="button button-secondary" type="button" aria-expanded={open}
       aria-controls="workspace-picker-panel" onClick={() => setOpen(!open)}>Switch workspace</button>
-    <div id="workspace-picker-panel" hidden={!open}>
-      {open && <PickerPages auth={auth} activeId={id} />}
+    <div id="workspace-picker-panel" ref={panel} role="region" aria-label="Available workspaces" tabIndex={-1} hidden={!open}>
+      {open && <PickerPages auth={auth} activeId={id} focusPanel={() => {
+        if (!panel.current) return
+        panel.current.focus()
+        panel.current.scrollTop = 0
+      }} />}
     </div>
   </div>
 }

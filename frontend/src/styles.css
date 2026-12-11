@@ -184,6 +184,8 @@
     min-height: 2.75rem;
     border: 1px solid var(--color-line);
     border-radius: var(--radius-control);
+    background: var(--color-surface);
+    color: var(--color-ink);
     padding: 0.75rem;
     overflow-wrap: anywhere;
   }

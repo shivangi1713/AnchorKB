@@ -63,6 +63,7 @@ coverage/
 playwright-report/
 playwright/.cache/
 playwright/.auth/
+frontend/playwright/.auth/
 test-results/
 
 # Workstation files

@@ -63,6 +63,8 @@ flowchart LR
 
 Run the application checks locally. Enable GitHub-hosted CI on a private repository only after confirming that usage is within its included allocation and spending is blocked when the allocation is exhausted. Use local verification when those billing safeguards are unavailable. Keep the CI and smoke checks required by the release plan. [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
 
+For P2.5.6, the owner approved standard public GitHub Actions for automated Playwright and Axe acceptance on 2026-12-09 because available Windows memory fell below the browser launch threshold. Preserve local regression evidence and require targeted manual accessibility checks in native Edge when resources permit. All E01–E15 functional, security and authorization requirements still apply. [ADR-017](DECISIONS.md#adr-017--hosted-phase-2-browser-acceptance)
+
 ## 5. Traceability for amended requirements
 
 | Scope | Baseline references | Implementation and verification |

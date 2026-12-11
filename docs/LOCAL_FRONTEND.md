@@ -92,11 +92,15 @@ The frontend build writes `frontend/dist`. For a local browser check, run `& $no
 
 To repeat from a clean source tree after the feature has a commit, export that exact commit into a separate empty folder with `git archive`, create a new `.venv`, and install the locked development requirements. Use an isolated database with pgvector and the project role grants for live verification. Never copy working-tree dependency or build directories into the clean source tree.
 
+## Run integrated browser acceptance
+
+P2.5.6 uses the locked Playwright runner on standard public Ubuntu. It starts loopback API and Vite processes, migrates an isolated PostgreSQL database and cleans up the test data. Native Edge covers targeted manual accessibility checks when Windows has sufficient available memory. [Hosted commands, acceptance matrix and manual checks](BROWSER_VERIFICATION.md)
+
 ## Hosted workflow and cost checks
 
 The workflow uses `workflow_dispatch` and a single standard `ubuntu-24.04` job gated on public repository visibility. It uses no caches, artifact uploads, larger runners or external services beyond package and container registries. It generates its own PostgreSQL credentials on the ephemeral runner and disposes only of the runner's test database resources. Checkout receives read-only permissions and does not persist credentials. [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
 
-After merge and separate owner approval, confirm the repository is still public and Actions permits the workflow. In **Actions → AnchorKB checks → Run workflow**, select `main`. In a private repository, use local verification. Before ever changing that policy, confirm the account's included usage and a budget that blocks overage. [Manually running GitHub workflows](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow) · [GitHub spending controls](https://docs.github.com/en/billing/how-tos/set-up-budgets)
+After separate owner approval, confirm the repository is public and Actions permits the workflow. For P2.5.6, choose the pushed `feat/phase-2-browser-verification` branch in **Actions → AnchorKB checks → Run workflow**. Use `main` for verified baseline checks. In a private repository, use local verification where resources permit. [Browser verification](BROWSER_VERIFICATION.md#run-automated-acceptance-on-github-actions) · [Manually running GitHub workflows](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
 
 ## Troubleshoot
 

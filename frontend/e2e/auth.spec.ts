@@ -1,0 +1,126 @@
+import { expect, test } from '@playwright/test'
+import { accessibility, admin, authForm, credentials, fixture, holdResponse, keyboardFocus, me, noHorizontalScroll, noPersistentSecrets, observe, origin } from './support'
+
+test('E01–E04 registration, session recovery, expiry and revocation', async ({ browser, page, context }) => {
+  expect(browser.version()).toBe('159.0.8154.6')
+  await page.goto('/')
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused()
+  await keyboardFocus(page)
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('main')).toBeFocused()
+  await accessibility(page, 'public landing')
+  await page.goto('/account')
+  const signIn = await authForm(page, 'login')
+  await accessibility(page, 'sign-in form')
+  await signIn.panel.getByRole('link', { name: 'Create an account', exact: true }).click()
+  const register = await authForm(page, 'register')
+  await accessibility(page, 'registration form')
+  await register.submit.click()
+  await expect(register.form.getByRole('alert')).toContainText('Check the highlighted fields')
+  await expect(register.form.getByLabel('Email address')).toBeFocused()
+  await accessibility(page, 'registration validation')
+
+  await credentials(register.form, admin.toUpperCase())
+  expect((await observe(page, 'POST', '/api/v1/auth/register', () => register.submit.click())).status()).toBe(201)
+  await authForm(page, 'login')
+  await expect(signIn.panel.getByRole('status')).toContainText('Account created')
+  expect((await context.cookies()).some(cookie => cookie.name === 'anchorkb_session')).toBe(false)
+  await signIn.panel.getByRole('link', { name: 'Create an account', exact: true }).click()
+  await authForm(page, 'register')
+  await credentials(register.form, admin)
+  expect((await observe(page, 'POST', '/api/v1/auth/register', () => register.submit.click())).status(),
+    'Duplicate registration HTTP status').toBe(409)
+  await expect(register.form.getByLabel('Email address')).toHaveAttribute('aria-invalid', 'true')
+  await expect(register.form.getByText('An account already exists for this email.')).toBeVisible()
+  await register.panel.getByRole('link', { name: 'Sign in', exact: true }).click()
+  await authForm(page, 'login')
+  await expect(register.form).toHaveCount(0)
+
+  await credentials(signIn.form, admin, 'incorrect-synthetic-password')
+  expect((await observe(page, 'POST', '/api/v1/auth/login', () => signIn.submit.click())).status()).toBe(401)
+  await expect(signIn.form.getByRole('alert')).toContainText(/email or password/i)
+  await authForm(page, 'login')
+  await credentials(signIn.form, admin)
+  expect((await observe(page, 'POST', '/api/v1/auth/login', () => signIn.submit.click())).status()).toBe(200)
+  await expect(page).toHaveURL(origin + '/account')
+  await expect(page.getByText(admin, { exact: true })).toBeVisible()
+  await noPersistentSecrets(page, context)
+  await accessibility(page, 'protected account')
+
+  const failedCheck = (route: import('@playwright/test').Route) => route.fulfill({ status: 503 })
+  await page.route('**/api/v1/auth/me', failedCheck)
+  await page.reload()
+  await expect(page.getByRole('alert')).toContainText('Session check unavailable')
+  await page.unroute('**/api/v1/auth/me', failedCheck)
+  await expect(page.getByText(admin, { exact: true })).toHaveCount(0)
+  await accessibility(page, 'unavailable session recovery')
+  expect((await observe(page, 'GET', me, () => page.getByRole('button', { name: 'Retry session check' }).click())).status()).toBe(200)
+  await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible()
+
+  const expired = await fixture<number>('expire', { email: admin })
+  expect(expired).toBeGreaterThan(0)
+  expect((await observe(page, 'GET', me, () => page.reload())).status()).toBe(401)
+  await authForm(page, 'login')
+  await credentials(signIn.form, admin)
+  expect((await observe(page, 'POST', '/api/v1/auth/login', () => signIn.submit.click())).status()).toBe(200)
+  await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible()
+
+  const cookie = (await context.cookies()).find(item => item.name === 'anchorkb_session')!
+  const logout = '/api/v1/auth/logout'
+  expect((await context.request.post(logout, { headers: { origin } })).status()).toBe(403)
+  const session = (await (await context.request.get(me)).json()).data
+  expect((await context.request.post(logout, { headers: {
+    origin: 'https://different-origin.example.test', 'x-csrf-token': session.csrf_token,
+  } })).status()).toBe(403)
+  await page.route('**/api/v1/auth/logout', route => route.abort(), { times: 1 })
+  await page.getByRole('main').getByRole('button', { name: 'Sign out' }).click()
+  await expect(page.getByRole('alert')).toContainText('Sign-out could not be confirmed')
+  await expect(page.getByText(admin, { exact: true })).toHaveCount(0)
+  // A second tab signs out while its authenticated focus refresh is in flight.
+  // The first tab then confirms the cleared session through sign-out recovery.
+  const other = await context.newPage()
+  await other.goto('/account')
+  await expect(other.getByRole('heading', { name: 'Your account' })).toBeVisible()
+  const gate = await holdResponse(other, 'GET', me)
+  try {
+    await other.evaluate(() => window.dispatchEvent(new Event('focus')))
+    expect(await gate.start).toBe(200)
+    expect((await observe(other, 'POST', logout, () => other.getByRole('main').getByRole('button', { name: 'Sign out' }).click())).status()).toBe(204)
+    await expect(other).toHaveURL(/\/login$/)
+  } finally { gate.unblock() }
+  await gate.done
+  await expect(other.getByText(admin, { exact: true })).toHaveCount(0)
+  await expect(other).toHaveURL(/\/login$/)
+  await page.getByRole('button', { name: 'Retry sign-out' }).click()
+  await expect(page).toHaveURL(/\/login$/)
+  expect((await context.cookies()).some(item => item.name === cookie.name)).toBe(false)
+  expect((await context.request.get(me, { headers: { cookie: `${cookie.name}=${cookie.value}` } })).status()).toBe(401)
+})
+
+for (const width of [320, 390]) {
+  test(`authentication reflow and keyboard feedback at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/register')
+    const navigation = page.getByRole('button', { name: 'Open navigation' })
+    await navigation.focus()
+    await page.keyboard.press('Enter')
+    const expanded = page.getByRole('button', { name: 'Close navigation' })
+    await expect(expanded).toHaveAttribute('aria-expanded', 'true')
+    await page.keyboard.press('Enter')
+    await expect(navigation).toHaveAttribute('aria-expanded', 'false')
+    const { form, submit } = await authForm(page, 'register')
+    const email = form.getByLabel('Email address')
+    await email.focus()
+    await page.keyboard.press('Tab')
+    await expect(form.getByLabel('Password', { exact: true })).toBeFocused()
+    await keyboardFocus(page)
+    await page.keyboard.press('Tab')
+    await expect(submit).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(email).toBeFocused()
+    await expect(form.getByRole('alert')).toBeVisible()
+    await noHorizontalScroll(page)
+    await accessibility(page, `registration errors at ${width}px`)
+  })
+}

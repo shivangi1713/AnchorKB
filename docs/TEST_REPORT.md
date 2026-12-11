@@ -510,3 +510,350 @@ Verified `feat/frontend-knowledge-bases` at `8d9413a02ead815e25494c533803b4d5df6
 | Cleanup and repository | Zero disposable databases remained. Development `anchorkb` stayed at revision `001_initial` with zero users, sessions and KB rows on the same healthy volume. Credential and whitespace scans passed for the 14 checkpoint paths. |
 
 The browser fixture and its temporary services stopped and its disposable database was removed before full local CI began. The earlier P2.5.3 readiness failure remains documented with an undetermined cause.
+
+### P2.5.5 merge and hosted CI preflight
+
+- PR #15 merged `197b12e5935d873935ebb8e1e3a2fe615249cec1` from `feat/frontend-knowledge-bases`, based on `8d9413a`, as `834153c9a342b9db21fadd6ce598f332157a16f8`. The local and remote main refs, feature ref, and change totals agreed. There were 14 changed files, 629 insertions and six deletions. The index and worktree were clean at intake. [PR #15](https://github.com/shivangi1713/AnchorKB/pull/15)
+- The public repository uses a manual-only public-gated standard `ubuntu-24.04` job. The workflow uses read-only checkout, generates fresh runner-local database credentials, waits for authenticated PostgreSQL and pgvector readiness, and removes its disposable resources. It requires no paid service, dependency cache or artifact upload. The merge preserved Compose, both dependency locks, all backend tests, the generated client types and the shared CI script. [Merged workflow](https://github.com/shivangi1713/AnchorKB/blob/834153c9a342b9db21fadd6ce598f332157a16f8/.github/workflows/ci.yml) · [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+- The owner approved a manual dispatch. GitHub reported zero runs for this commit at preflight. [AnchorKB checks](https://github.com/shivangi1713/AnchorKB/actions/workflows/ci.yml)
+- Reran the merged Windows frontend with bundled npm. All 149 Vitest tests passed across 12 files, including 16 knowledge-base cases. The generated API type check also passed. The separate native Edge results above cover browser interaction and delayed requests.
+
+### P2.5.5 hosted acceptance
+
+GitHub metadata and the runner checkout both confirmed `834153c9a342b9db21fadd6ce598f332157a16f8` on `main`. Manual run #12 passed on attempt 1 on 2026-12-08 from 23:50:03 to 23:51:46 IST. Total duration was **1 minute 43 seconds**, and the verification job took **1 minute 36 seconds**. Reviewed the combined job log and runner system log, totaling 628 lines. All job steps succeeded. [Hosted run #12](https://github.com/shivangi1713/AnchorKB/actions/runs/48128924694) · [Job log](https://github.com/shivangi1713/AnchorKB/actions/runs/48128924694/job/147699484580)
+
+| Check | Actual outcome |
+| --- | --- |
+| Environment and dependencies | Ubuntu 24.04.5, Python 3.11.9, Node 24.23.0 and npm 11.21.3. Hash-verified Python wheel installation and `pip check` passed. Clean `npm ci --ignore-scripts --no-audit --no-fund` installed 237 packages from the committed lockfile. |
+| Database and backend | Fresh runner-local dotenv configuration and authenticated PostgreSQL 17 and pgvector readiness passed. **130 Pytest tests** passed in 25.99 seconds. The suite covers list roles, scoped totals, write permissions, case-insensitive names, UUID preservation, empty-only deletion and both outcomes of the concurrent document insertion/deletion race. It also covers authentication, sessions, Origin and CSRF. |
+| Frontend and tooling | **149 Vitest tests** passed across 12 files, including all **16 new KB tests**. The KB suite covers role-based rendering, request scope and order, pagination, conflict and 204 handling, UUID validation, cancellation and original-scope invalidation. Existing workspace and session cases cover delayed effects and auth-generation changes. Ruff lint and formatting, OpenAPI parity, generated type drift, ESLint and TypeScript passed. Vite built the frontend in 1.43 seconds. |
+| Cleanup and credentials | The runner removed its disposable container, network and volume. GitHub reported zero uploaded artifacts. The archive scan found no matches for local credentials, GitHub tokens, credential-bearing database URLs, raw session or CSRF values, unmasked runner passwords or private keys. |
+| Native Windows Edge | The earlier separate browser run at 320, 390 and 1280 px verified keyboard focus, a 100-character KB name, HTTP 204 for empty deletion, HTTP 409 for nonempty deletion with the seeded document retained, canceling a delayed read, and a delayed rename visible only on return to the original workspace. |
+
+P2.5.5 is complete. The P2.5.3 readiness 503 remains recorded with its cause undetermined. Keep native browser and full CI execution sequential.
+
+### P2.5.6 dependency and environment preflight
+
+- Registry checks confirmed the proposed package versions and their dependencies. npm Bulk Advisory and OSV returned no matches for the five exact npm package versions. The installed dependency tree and Chromium have their own acceptance checks. [Dependency evidence](IMPLEMENTATION_PLAN.md#dependencies-licensing-and-resource-estimates)
+- HEAD requests confirmed the exact Chromium Headless Shell build 1255 archives at 129,830,431 bytes on Windows x64 and 131,851,262 bytes on Linux x64. Windows FFmpeg and the dependency checker add 1,792,261 bytes. Linux FFmpeg adds 2,302,701 bytes. No archive bodies or npm packages were downloaded. [Browser manifest](https://github.com/microsoft/playwright/blob/v1.65.2/packages/playwright-core/browsers.json)
+- The workstation reported Node 24.23.0, npm 11.21.3, 51.11 GiB free on C, 726.01 GiB on D and 0.46 GiB available RAM in the snapshot. Package installation, browser launch, accessibility scans and the integrated browser suite await approval.
+
+#### 2026-12-09 workstation recheck
+
+- Windows reported 7.75 GiB physical memory and 0.79 GiB available initially. Later performance-counter samples showed 477–489 MiB available. Free space was 48.82 GiB on C and 726.04 GiB on D.
+- Docker responded on `desktop-linux` with four visible CPUs and about 5.79 GiB guest-visible RAM. The running WSL2 `docker-desktop` VM process used about 0.95–1.00 GiB of working set. In the later snapshot, the Docker Desktop and backend process groups used 123 and 122 MiB of working set. There were no running containers. `anchorkb-db-1` was stopped with exit code 255, `OOMKilled=false`, and its existing `anchorkb_postgres-data` mount. The exit cause is undetermined.
+- No AnchorKB API, Vite or test worker was identified, and ports 5173, 4173 and 8000 had no listener. The native PostgreSQL listener remained on 5433. In the two host process snapshots, Chrome had 13–14 processes using 363–775 MiB combined working set. VS Code had 15 processes using 672–698 MiB. Working-set sums can include shared memory.
+- Before the browser suite, close unused browser tabs or windows and idle workloads through their own UI. Keep Docker available for the fixture. Recheck available memory after bringing the existing database back to authenticated readiness. Target at least 2 GiB available, preferably near 3 GiB. No services, settings, limits or persistent data were changed for this recheck.
+
+### P2.5.6 Windows implementation evidence
+
+| Check | Actual outcome |
+| --- | --- |
+| Repository at intake | `feat/phase-2-browser-verification`, `HEAD` and `origin/main` at `834153c9a342b9db21fadd6ce598f332157a16f8`. The index was empty. The three prior progress files were modified and unstaged. |
+| Dependency audit and install | Bundled npm 11.21.3 resolved the two approved exact pins and their three transitive packages. The lockfile includes the registry integrity hashes. The full `npm audit --json` reported **0 advisories** across all severities. Locked `npm ci --ignore-scripts --no-audit --no-fund` installed 243 packages. |
+| Browser download | The locked Playwright CLI downloaded Chromium Headless Shell **1255** (`159.0.8154.6`), FFmpeg **1013** and Winldd **1007** into the external D-drive cache. Installed files totaled 290.8 MiB. Windows browser launch and Axe results remain pending. |
+| PostgreSQL | Restarted the existing `anchorkb-db-1` on Docker 29.10.1 / WSL2, with the same `anchorkb_postgres-data` volume and loopback binding. PostgreSQL was healthy. Authenticated SQL identified PostgreSQL 17.12, pgvector 0.8.7, runtime DML access and no schema `CREATE`. The migration role confirmed revision `001_initial`. The previous shutdown showed exit 255 and `OOMKilled=false`. Its cause remains undetermined. The earlier P2.5.3 readiness 503 retains its separate undetermined cause. |
+| Local regression | `scripts/verify.py` exited 0. `pip check`, Ruff lint and formatting, OpenAPI, generated API types, ESLint and TypeScript passed. **130 Pytest cases** passed in 242.34 s and **149 Vitest cases** in 23.37 s across 12 files. Vite built the frontend in 11.35 s. |
+| Disposable service smoke | `scripts/verify_browser.py --services-only` created and marked a fixture database, applied `001_initial`, verified direct FastAPI and Vite-proxied readiness and exited 0. The former listeners were gone. Authenticated follow-up found zero verification databases and zero development users, sessions and workspaces. The run-owned temporary directory was removed. A direct fixture invocation naming `anchorkb` was rejected with exit 1 before opening a connection. |
+| Browser discovery and fixtures | The locked Playwright CLI listed **8 tests in 3 files** without launching a browser. A separate invocation verified all seven fixture operations in a marked disposable database. Browser results and accessibility findings require execution. |
+| Workstation and remaining gates | Measured free physical RAM was **347 MiB** after the existing database came up. The full launcher refused to start Chromium at **901 MiB**, below the 2 GiB threshold. The full Chromium suite and manual accessibility review are pending on this machine. Hosted Ubuntu execution remains pending separate dispatch approval. |
+
+After the owner closed unused applications, three idle samples showed **1,123–1,205 MiB** available out of **7,933 MiB**. PostgreSQL remained healthy on its original volume and used **65.71 MiB** of its 512 MiB container limit. A second services-only smoke passed, including authenticated pgvector readiness. Follow-up again found zero disposable databases and no browser-run temporary directories.
+
+### P2.5.6 revised browser acceptance
+
+| Check | Evidence and status |
+| --- | --- |
+| Windows Playwright | **Resource-blocked.** Owner-reported on 2026-12-09, **0.25 GiB available of 7.75 GiB total**. The approved Windows browser threshold is **2 GiB**. No local Chromium execution was attempted for this revision. |
+| Preserved Windows results | The earlier `scripts/verify.py` result remains **130 Pytest passed, 149 Vitest passed** with both API contract checks, linting, formatting, type checks and the production build. The existing audit found **0 advisories**. Prior services-only readiness and teardown evidence remains valid for that run. |
+| Dispatch preflight | Read-only repository metadata confirmed `shivangi1713/AnchorKB` is public with default branch `main`. `git ls-remote --symref origin HEAD refs/heads/feat/phase-2-browser-verification` showed `main` at `834153c9a342b9db21fadd6ce598f332157a16f8` and no feature ref at review time. The default branch registers `ci.yml` with `workflow_dispatch`. Run #12 is prior successful manual CI evidence. GitHub documents dispatching the existing workflow using the pushed feature ref. Actual feature dispatch is pending. [Run #12](https://github.com/shivangi1713/AnchorKB/actions/runs/48128924694) · [Manual dispatch](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow) |
+| Workflow and lock review | In-memory YAML and lock checks passed for the public visibility guard, standard `ubuntu-24.04`, read-only checkout, locked installs, matching browser paths, stage order and always-run Compose teardown. The run and attempt now scope the Compose project. Installed Playwright and Axe match the npm lock. The repo-local Playwright `--version` reported **1.65.2**. `install --dry-run --only-shell chromium` selected Headless Shell and its platform helpers on Windows. The manifest pins Shell revision **1255**, version **159.0.8154.6**. Actual Ubuntu system dependency installation, Chromium launch and cleanup remain pending. |
+| Browser source review | Static inventory confirmed **8 cases**, **18 planned Axe scans** and one workspace test per grep filter. Axe **4.14.1** provided rules for all five configured tags. An in-memory launcher check simulated a failed browser batch and confirmed that the remaining batches ran through the stub and the launcher reported failure. Added the workspace picker scan, delayed role-change isolation, duplicate KB rename and last-page deletion recovery. Axe logs flag rules for manual review. |
+| Checks executed for this revision | The installed `.venv` passed `ruff check --no-cache backend scripts` and `ruff format --check --no-cache backend scripts`. The installed frontend tools passed `node .\node_modules\typescript\bin\tsc --noEmit` and `node .\node_modules\eslint\bin\eslint.js .` from `frontend`. `git diff --check` passed. An ignore check covered local credentials, dependencies, browser outputs, storage and model files. The index was empty. |
+| Hosted acceptance | **Pending** owner-approved provisional branch checkpoint, push and dispatch. Record branch SHA, run link and duration, all eight case results, zero skips, all Axe scan results, E01–E15 outcomes and both launcher and Compose teardown evidence. |
+| Manual Edge acceptance | **Pending** sufficient workstation memory and hands-on verification. The launcher now has a manual mode for a marked disposable database. An in-memory check reached the four readiness gates and confirmed that the service, temporary directory and database contexts unwound after a simulated input failure. Record the viewport, interaction, outcome and any Axe rules needing manual review. Automated Axe results cover the selected states and rules. |
+
+### P2.5.6 hosted run #13
+
+Manual run #13, attempt 1, executed on `feat/phase-2-browser-verification` at `35a5bf629cb76b706f7d891e661b93210c1d72c2`. Runner checkout printed the same full SHA. The run lasted **3 min 7 s** on 2026-12-10 from **14:10:25 to 14:13:32 IST**. Job `verify` took **3 min**. Codex reviewed the authenticated archive in memory, including the combined job log, individual steps and runner system log. The archive had 14 entries and 2,347 lines including repeated content. PR #16 was independently confirmed open and in draft at the same SHA. [Run #13](https://github.com/shivangi1713/AnchorKB/actions/runs/48506831851) · [Job log](https://github.com/shivangi1713/AnchorKB/actions/runs/48506831851/job/149014770468) · [Draft PR #16](https://github.com/shivangi1713/AnchorKB/pull/16)
+
+| Check | Actual result |
+| --- | --- |
+| Ubuntu and locked Python dependencies | **Passed.** Standard Ubuntu 24.04.5, Python 3.11.9 and Node 24.23.0. The hash-locked wheel install and `pip check` succeeded. |
+| PostgreSQL and pgvector | **Passed.** Fresh runner dotenv and the pinned database image reached authenticated health. The browser launcher confirmed pgvector 0.8.7 with runtime access in each fixture. |
+| Backend regressions and tools | **Passed.** 130 Pytest tests in 27.31 s, Ruff lint and format on 33 files, and OpenAPI snapshot verification. |
+| Clean frontend install and checks | **Passed.** npm 11.21.3 installed 242 packages in 4 s. Generated API types, ESLint and TypeScript passed. Vitest passed 149 cases across 12 files in 2.78 s. The production build took 1.44 s. |
+| Browser installation and startup | **Passed.** Ubuntu browser dependencies, Chromium Headless Shell 159.0.8154.6 (revision 1255) and FFmpeg 1013 installed. All six serial batches migrated a marked disposable database to `001_initial` and reached FastAPI and Vite readiness. Each batch used one Chromium worker. |
+| Integrated browser step | **Failed.** Step 9, **Run integrated browser and accessibility checks**, exited 1 after 68 s. All eight tests started, five passed, three failed and zero were skipped. Full E01–E15 acceptance remains incomplete. |
+| Axe | **14 scans with no violations, one failed, three not reached.** The workspace switcher was the only completed scan to flag `color-contrast` for manual review. The available log recorded the rule ID without node selectors for that manual-review item. |
+| Cleanup | All six API processes logged graceful shutdown. Three successful batches printed the launcher cleanup summary. The failed batches also unwind the service, temp-directory and database contexts, but the summary is after the exception path and was absent. The archive contains no teardown exception. Step 10 confirmed removal of the runner container, network and volume, including its database files. There is no independent failed-batch browser process or directory inventory in the log. |
+| Credential review | The archive scan found no matching local or access credentials, unmasked session cookies, CSRF values, database passwords, credential-bearing database URLs, GitHub tokens, authorization values or private keys. Four masked markers appeared. GitHub reported zero uploaded artifacts. |
+
+| Playwright case | Actual outcome |
+| --- | --- |
+| E01–E04 registration, session recovery, expiry and revocation | **Failed** at `frontend/e2e/auth.spec.ts:32` and `frontend/e2e/support.ts:55`. Initial registration returned 201. Duplicate registration expected 409 but `page.waitForResponse` timed out after 15,000 ms. No matching response was observed. The logs do not establish whether the form dispatched a request. Subsequent login, recovery, expiry and revocation assertions in this case and the protected-account and session-unavailable Axe scans were not reached. |
+| Authentication reflow and keyboard feedback at 320 px | **Passed**, including Axe. |
+| Authentication reflow and keyboard feedback at 390 px | **Passed**, including Axe. |
+| Delayed login cancellation, revocation and identity change | **Passed.** |
+| E05–E07 workspace access, switching and delayed rename | **Passed.** Two Axe scans found no violations. The open switcher flagged manual contrast review. |
+| E08–E11 administer memberships and isolate access changes | **Failed** at `frontend/e2e/workspace.spec.ts:122` and `frontend/e2e/support.ts:63`. Axe `label-content-name-mismatch` targeted `.member-row-actions > .button-secondary.button[type="button"]:nth-child(2)` in administrator settings. `WorkspaceMembers.tsx:33`–`35` renders **Change role** with the accessible name **Review role change for [account]**. Axe expected zero violations and reported one. The remaining assertions in this case and the member-removal confirmation scan were not reached. |
+| E12–E15 authorize knowledge bases and isolate delayed responses | **Failed** at `frontend/e2e/workspace.spec.ts:328`. The first gated list response was HTTP **429** where **200** was required. This route uses the unchanged authenticated 60-request sliding window keyed to the account in `backend/app/auth/router.py:106`. The run did not log a request-by-request budget. Five Axe scans and earlier role, conflict, deletion and delayed-rename checks ran. The final delayed read and subsequent isolation assertions did not complete. |
+| E05 E08 E12 E15 verify scope, totals and pagination recovery | **Passed**, including the paginated picker scan. |
+
+The confirmed application issue is the role button's accessible name. The knowledge-base failure is a test scenario hitting an active rate limit. Duplicate registration requires an observable form and request check to identify the exact cause. The archive has no evidence of memory exhaustion or failed browser startup. The proposed follow-up stays on the same branch and draft PR, and keeps all eight tests, 18 Axe scans and current security controls. Manual Edge remains pending. No corrective source or workflow edits were made during investigation.
+
+Corrective checkpoint approved after run #13. The changes below preserve the original run evidence and await a hosted rerun:
+
+1. The second registration now waits for a ready form and enabled submit control, verifies input state without logging values, and distinguishes missing requests, failed requests and received responses. It still requires HTTP 409 and the duplicate-account message. The exact cause of the original timeout remains undetermined, and application authentication logic is unchanged.
+2. The member button now starts its accessible name with **Change role** and includes the account identifier. The membership test checks the visible and accessible label across three rows and retains the Axe violation assertion. Axe diagnostics report rule IDs and sanitized structural selectors for violations and manual-review items, including a future switcher contrast result.
+3. The final delayed KB read now runs at the start of the isolated pagination case. It still requires an authenticated HTTP 200 and holds the real response until the destination workspace's KB list displays. The test verifies the source rows remain absent after releasing the response. The delayed rename and role and deletion cases remain in their original test. The production rate limit and one-worker configuration are unchanged.
+4. The launcher verifies its tracked child process exits and the absence of the temporary directory and exact disposable database after each returned browser batch, before propagating a nonzero result. The always-run workflow teardown is unchanged. Draft PR #16 awaits the corrective commit and a separately approved hosted dispatch. Manual Edge checks remain pending.
+
+#### Corrective Windows verification
+
+| Check | Actual result |
+| --- | --- |
+| Full local regression | `scripts/verify.py` exited 0. Dependency integrity checks, Ruff lint and formatting on 33 files, both API contract checks, ESLint and TypeScript passed. **130 Pytest tests** passed in **133.11 s**, **149 Vitest tests** passed across 12 files in **12.01 s**, and the Vite production build passed in **5.85 s**. Bundled npm 11.21.3 installed 243 locked packages. |
+| Browser verification inventory | Playwright discovery listed **8 cases in 3 files**. Static inspection accounted for **18 planned Axe scans**, with no added skip or rule suppression. The delayed E12 test moved to the pagination case with its real authenticated response and cross-workspace assertions. Existing E01–E15 checks, backend authorization and dependency locks remain intact. |
+| Focused non-browser checks | A Node harness verified missing, failed, response-less, and HTTP 409 observation paths plus listener removal. A separate check verified structural Axe selectors and redaction of ID and attribute values. These checks did not exercise a rendered page. |
+| Readiness and teardown | After the full regression suite, three local disposable batches reached `001_initial`, pgvector and native service readiness. A services-only path and controlled test-child exits **0** and **7** each verified termination of tracked processes, removal of the temporary directory, and absence of the exact disposable database. Exit 7 propagated after verification. A follow-up query found **zero leftover disposable databases**. The existing PostgreSQL container used its original volume. |
+| Remaining verification | Windows was below the 2 GiB gate. No Chromium launched. The stub does not provide evidence about Chromium processes or actual Axe results. The corrective hosted run must prove the duplicate-registration path, the corrected label across multiple rows, the delayed KB read and all eight cases and 18 scans. Native Edge accessibility checks at 320, 390 and 1280 px remain open, including switcher contrast. |
+
+### P2.5.6 hosted run #14
+
+Manual run #14, attempt 1, checked out `8e38bb67d11d78b312f70b20169c31a1cb46f149` on `feat/phase-2-browser-verification`. The job confirmed the full SHA with `git log -1`. The run lasted **2 min 56 s** on 2026-12-10 from **15:21:51 to 15:24:47 IST**. Job `verify` took **2 min 51 s**. Codex reviewed the complete authenticated archive in memory, including 14 entries and 2,289 lines counting duplicate step output. Step 9 **Run integrated browser and accessibility checks** was the only failed step and exited 1. PR #16 remains open and in draft at this SHA. [Run #14](https://github.com/shivangi1713/AnchorKB/actions/runs/48518957508) · [Job logs](https://github.com/shivangi1713/AnchorKB/actions/runs/48518957508/job/149056349379) · [Draft PR #16](https://github.com/shivangi1713/AnchorKB/pull/16)
+
+| Check | Actual result |
+| --- | --- |
+| Runner and dependencies | **Passed.** Single standard `ubuntu-24.04` runner on Ubuntu 24.04.5. Python 3.11.9, hash-locked wheel install, Node 24.23.0, and npm 11.21.3. Clean npm installed 242 locked packages in 4 s. |
+| Backend, frontend and build | **Passed.** `pip check`, Ruff lint and formatting on 33 files, OpenAPI and generated types, ESLint and TypeScript. All 130 Pytest passed in 27.31 s. All 149 Vitest passed across 12 files in 2.85 s. Vite built in 1.46 s. |
+| Database and browser startup | **Passed.** PostgreSQL health checked authenticated pgvector. All six serial browser batches migrated their isolated database to `001_initial`, checked pgvector 0.8.7, and reached direct FastAPI and Vite-proxied readiness. Ubuntu browser dependencies, Chromium Headless Shell 159.0.8154.6 revision 1255, and FFmpeg 1013 installed. Each batch used one Chromium worker. |
+| Playwright and Axe | **Failed.** All eight cases ran, six passed, two failed, zero skipped. Sixteen Axe scans completed without violations. The account and session-recovery scans were not reached. The workspace switcher flagged a manual contrast item. |
+| Cleanup | **Passed for tracked resources.** Six `Cleanup verified` messages covered all batches including both failures. The launcher checked the API, Vite and Playwright child exit status, the exact run database and the temporary directory. All six Uvicorn processes logged graceful shutdown. The archive contains no independent Chromium descendant-process listing. Always-run step 10 removed the run-scoped Compose container, network and volume. |
+| Credential review | **No matches found** for known local credentials or common unmasked password, token, cookie, database URL, authorization and private-key patterns. Four masked markers appeared. GitHub reported zero uploaded artifacts. |
+
+| Browser case | Run #13 | Run #14 |
+| --- | --- | --- |
+| E01–E04 registration, recovery, expiry and revocation | Failed waiting for duplicate response | Duplicate 409 and duplicate UI error passed. Failed filling the email field before invalid sign-in. |
+| Authentication keyboard and reflow at 320 px | Passed | Passed |
+| Authentication keyboard and reflow at 390 px | Passed | Passed |
+| Delayed login cancellation, revocation and identity change | Passed | Passed |
+| E05–E07 workspace access, switching and delayed rename | Passed | Passed |
+| E08–E11 membership administration and access changes | Failed membership Axe | Corrected button and both membership Axe scans passed. Failed on a later session lookup with HTTP 429. |
+| E12–E15 KB authorization, mutation and isolation | Failed on delayed KB list HTTP 429 | Passed, including delayed rename and original-scope refresh. |
+| E05 E08 E12 E15 scope and pagination | Passed | Passed, including moved delayed KB GET 200 and destination-scope assertions. |
+
+| Axe state | Run #13 | Run #14 |
+| --- | --- | --- |
+| Landing | Passed | Passed |
+| Sign-in form | Passed | Passed |
+| Registration form | Passed | Passed |
+| Registration validation | Passed | Passed |
+| Protected account | Not reached | Not reached |
+| Session unavailable and recovery | Not reached | Not reached |
+| Registration errors at 320 px | Passed | Passed |
+| Registration errors at 390 px | Passed | Passed |
+| Workspace dashboard | Passed | Passed |
+| Open workspace switcher | Passed with manual contrast review | Passed with manual contrast review and a sanitized selector |
+| Workspace settings and membership | Failed `label-content-name-mismatch` | Passed |
+| Member removal confirmation | Not reached | Passed |
+| KB page | Passed | Passed |
+| KB creation dialog | Passed | Passed |
+| Duplicate KB validation | Passed | Passed |
+| Long-name KB deletion dialog at 320 px | Passed | Passed |
+| Long-name KB deletion dialog at 390 px | Passed | Passed |
+| Workspace picker with pagination | Passed | Passed |
+
+The auth case passed registration `201`, signed-out navigation, duplicate `409`, `aria-invalid` and duplicate text. At `frontend/e2e/auth.spec.ts:44`, `credentials()` reported `Email field contains the intended synthetic account` with expected `true`, received `false` at `frontend/e2e/support.ts:45`. This occurred after clicking the sign-in link and before attaching the E02 request observer or clicking the sign-in button. The form uses React state for email and remounts when the route's mode changes. The test's page-wide locators can resolve across that transition, but the log does not reveal whether it filled the outgoing form or whether the incoming input value was reset. The log establishes an input mismatch before submission. The prior missing registration response is no longer reproduced and its original cause remains undetermined.
+
+The membership case completed the new accessible-name assertions, both Axe scans, last-admin guards, enrollment, delayed member read and delayed promotion, then manager self-demotion. At `frontend/e2e/workspace.spec.ts:195`, `csrfWrite()` returned HTTP 429 from the admin's `GET /api/v1/auth/me` where `frontend/e2e/support.ts:112` required HTTP 200. The subsequent promotion PATCH was never sent. This is the existing 60-request authenticated sliding window keyed by account, independent of browser session. One API process served the whole membership batch. Navigation, scope refetches, membership refreshes and CSRF lookups contribute to the workload. The archive has no per-request tally. External role refresh, responsive membership checks, scoped removal and self-removal were not reached in this case.
+
+Run #14 recorded zero Axe violations. Its `color-contrast` manual-review item points to `li:nth-child(1) > .workspace-link[attribute] > span:nth-child(1)` on the open switcher. The span contains a workspace title within a link whose accessible name combines the title and role badge. The sanitized report omits the evaluated name and color ratio. The run does not establish a contrast violation. Keep the manual Edge measurement pending.
+
+Local targeted verification after the run passed **78 Vitest tests** across the auth form, auth session, routes, membership and KB files and **four Pytest tests** for duplicate registration, concurrent registration, and public and per-user throttling. These verify existing behavior independently of Chromium. They do not reproduce the browser's route-transition field mismatch. Windows reported 359 MiB free against the 2 GiB browser gate. No browser launched.
+
+Proposed next checkpoint, subject to owner approval. Bind credential input and submission to the confirmed destination sign-in form and assert its state before entry. Preserve every registration and subsequent session assertion. Separate logically independent membership lifecycle checks across existing disposable scenarios, remove redundant full-page reloads and CSRF lookups where scope and session continuity are established, and report sanitized route-family request counts and first 429 status. Preserve rate limits, genuine API mutations and all eight cases and 18 scans. Run full local regressions, discovery, and disposable service checks before a separately approved hosted dispatch. Manual Edge remains required at 320, 390 and 1280 px. No corrective source or workflow changes were made during this investigation.
+
+#### Run #14 corrective implementation
+
+- Auth journeys now synchronize on the destination URL and named form region, wait for the ready and enabled form, and keep input and submit actions scoped to it. The duplicate registration, invalid sign-in, session recovery, expiry and revocation assertions remain. The precise cause of the run #14 input mismatch remains unconfirmed. Production auth code is unchanged.
+- The existing workspace switching batch now verifies external role refresh and self-removal using the manager it already enrolls. The membership batch retains delayed reads and role changes, self-demotion, last-admin protection, mobile checks and scoped removal. In-app navigation replaces redundant reloads. The KB mutation case gets the empty catalog ID from the real create response. The production per-account limit remains 60 requests per window.
+- Request-budget review covered all eight cases and six API lifecycles. The main auth and delayed-login cases each use five public auth requests against their separate process limits. Mobile auth cases submit invalid data locally and share the main auth batch. The four workspace cases start with independent processes and databases. The workspace fixture uses distinct account contexts, while navigation, focus refresh, membership gates, mutation invalidations, pagination and delayed requests can still consume the same account budget. Repeated CSRF lookups were reduced by using UI writes where applicable. Actual per-case headroom awaits the hosted run.
+- The disposable API logs HTTP method and route-template totals and the first 429 family. These totals include API requests from Playwright's direct request client and intercepted responses fetched from the API. Totals aggregate across identities and omit cookies, bodies, account identifiers and query strings. The existing cleanup checks remain in place.
+
+| Local check | Actual result |
+| --- | --- |
+| Full regression | `scripts/verify.py` exited 0. **130 Pytest** passed in **183.05 s** and **149 Vitest** passed across 12 files in **19.89 s**. Python dependency check, Ruff lint and formatting on 33 files, OpenAPI, generated types, ESLint, TypeScript and Vite build passed. Bundled npm installed 243 locked packages and Vite built in 11.56 s. |
+| Browser inventory | Playwright listed eight cases in three files. Static review found 18 planned Axe scans and the original E01–E15 assertions, including relocated external role refresh and self-removal. No Chromium launched. |
+| Sanitized diagnostics | An in-process test verified route template totals, exactly one first-429 message, and omission of actual IDs and query values. Native disposable HTTP checks observed registration 201 and 409, sign-in 200, 60 authenticated successes, and the first real 429 on the next request. Windows forced service teardown does not print the graceful-shutdown totals. Hosted Linux totals await verification. |
+| Cleanup | After full regression, three disposable runs verified API and Vite readiness and cleanup of tracked children, temporary directories and exact database names. The test used a services-only run and native HTTP stand-ins returning 0 and 7. The failure exit propagated after cleanup and a follow-up query found zero remaining disposable databases. |
+| Pending | Hosted browser results for the revised form transition and request budgets, plus all eight test outcomes, 18 Axe outcomes and Chromium cleanup. Manual Edge at 320, 390 and 1280 px remains pending, including switcher contrast. |
+
+### P2.5.6 hosted run #15
+
+The complete authenticated archive (14 entries, 2,305 lines including repeated content) confirms that run #15, attempt 1, checked out `e9393e673d007d552cc55eb5ee8b8140af8daa37` on `feat/phase-2-browser-verification`. It took **3 min 24 s** on 2026-12-10, from 19:28:41 to 19:32:05 IST. Job `verify` took **3 min 20 s**. Step 9, **Run integrated browser and accessibility checks**, was the only failed step. PR #16 is open and in draft at the same SHA. [Run #15](https://github.com/shivangi1713/AnchorKB/actions/runs/48562309295) · [Job logs](https://github.com/shivangi1713/AnchorKB/actions/runs/48562309295/job/149207684227)
+
+Standard Ubuntu 24.04.5, hash-locked Python installation, Node setup, and clean npm installation (242 packages in 4 s) passed. All **130 Pytest** passed in **26.36 s**, all **149 Vitest** across 12 files in **3.06 s**, and Vite built in **1.46 s**. Python dependency checks, Ruff, OpenAPI, generated types, ESLint and TypeScript passed. Chromium Headless Shell revision 1255, version 159.0.8154.6, and FFmpeg 1013 installed. All six one-worker batches confirmed PostgreSQL with pgvector, migration `001_initial`, API and Vite readiness, tracked process exit, and absence of the exact disposable database and temporary directory. There was no independent Chromium descendant inventory. Always-run teardown removed the runner container, network and volume. The archive scan found no known local credential values or unmasked credential patterns. GitHub reported zero artifacts.
+
+| Browser case | #13 | #14 | #15 |
+| --- | --- | --- | --- |
+| E01–E04 auth | Duplicate POST timed out | Duplicate 409 passed, sign-in input mismatch | Passed all auth and session assertions |
+| Auth at 320 px | Pass | Pass | Pass |
+| Auth at 390 px | Pass | Pass | Pass |
+| Delayed sign-in cancellation | Pass | Pass | Pass |
+| Workspace switching and rename | Pass | Pass | Rename and external demotion passed. Second promotion emitted no observed PATCH. |
+| Membership administration | Axe label mismatch | Label fixed. Session lookup 429 before promotion. | Both scans and removal DELETE 204 passed. Picker GET 429, then destination link timeout. |
+| KB authorization and mutations | Delayed read 429 | Pass | Pass |
+| Scoped pagination and delayed KB read | Pass | Pass with moved read | Pass |
+
+All **18 Axe scans** completed in run #15 with zero violations. Compared with the run #14 scan matrix above, protected account and session-unavailable recovery changed from not reached to pass. All other results matched #14, including manual `color-contrast` review for `li:nth-child(1) > .workspace-link[attribute] > span:nth-child(1)` in the open switcher. The required manual review remains open.
+
+| Browser API batch | Route totals | First 429 |
+| --- | --- | --- |
+| Auth | 25 (17 session reads, 2 registrations, 3 logins, 3 logouts) | None |
+| Auth cancellation | 19 (12 session reads, 3 registrations, 2 logins, 2 logouts) | None |
+| Workspace switching | 70 (37 workspace lists, 14 session reads, 8 member reads, 1 KB read, 2 workspace PATCH, 2 member PATCH, 3 logins, 2 workspace POST, 1 member POST) | None |
+| Membership | 91 (45 workspace lists, 13 session reads, 18 member reads, 3 member PATCH, 2 member DELETE, 3 logins, 2 workspace POST, 5 member POST) | `GET /api/v1/workspaces` |
+| KB mutations | 78 (27 workspace lists, 15 session reads, 15 KB reads, 4 member reads, 10 KB writes, 3 logins, 2 workspace POST, 2 member POST) | None |
+| Scoped pagination | 61 (29 workspace lists, 14 session reads, 9 KB reads, 3 member reads, 1 KB DELETE, 3 logins, 2 workspace POST) | None |
+
+Totals aggregate accounts, include failed requests returned by the API, and cannot be compared directly to the per-account limit. Earlier runs lack matching totals. The redistributed workspace case added genuine role requests, but the archive shows no throttle in that batch. The membership batch still exhausted a per-account budget later than in run #14.
+
+- At `frontend/e2e/workspace.spec.ts:140`, the second role promotion expected 200 but `frontend/e2e/support.ts:85` reported `PATCH …/members/…: request was not observed`. The first promotion and external demotion both returned 200, and the manager's reload showed access denied. The writer's tab had no required refresh after its direct API write. It can still have an admin row cached, which disables the **Change role** button for an admin selection at `WorkspaceMembers.tsx:33`. This is a source-supported leading explanation. The archive does not contain the writer's row snapshot or submit-guard state. Self-removal and session preservation in this case were not reached.
+- At `frontend/e2e/workspace.spec.ts:245`, the destination link click timed out after 15,000 ms. The real removal DELETE returned 204 at line 243 and its response was held. Opening the switcher then hit the first logged 429 on the workspace list. `WorkspacePages.tsx:65` shows feedback instead of links for a failed list. The subsequent workspace isolation and conversation checks were not reached. The earlier E03 CSRF lookup now succeeds in this case. The later picker confirms the overall budget issue remains.
+- Local verification passed 61 existing targeted Vitest cases and three Pytest cases for per-account throttling, role transitions and last-admin protection, and scoped removal cascades. A non-browser check with two independent TanStack Query clients reproduced stale role data until the writer refreshed its list. This check does not establish the actual hosted row state. Windows reported 307 MiB available. No Chromium launched. The full auth case and both later auth scans passed with the existing credential helper, so there is no evidence from this run for changing its password setter or input event.
+
+Proposed corrective checkpoint, subject to approval. Use the mounted writer UI for both role mutations, require the row to show Manager after demotion and check the second confirmation dialog before the promotion. Verify both the affected account's refreshed permissions and the final self-removal and session. In membership, remove duplicate data reads and separate long, independent scenarios between existing cases as needed. Keep a real switch during the held removal and verify its list response before locating the link. Record budget consumption by run-local synthetic actor label and route family at the existing limiter boundary using test-only diagnostics. Keep request limits, actual status assertions, eight cases, 18 scans, and E01–E15 unchanged. Validate with existing regression suites, focused diagnostics and disposable service checks before a separately approved hosted run. Manual Edge remains pending.
+
+#### Run #15 corrective implementation
+
+- The external demotion uses the writer's UI and verifies HTTP 200 and the updated Manager row. The second promotion verifies the target role in its confirmation dialog and waits for an enabled confirm button before installing the PATCH observer. Loss of access, self-removal and session-preservation checks remain in the same case.
+- The membership-only batch starts from two marked disposable workspace fixtures with the minimum pre-existing roles. Real workspace creation and first-admin assertions stay in the other workspace batches. The membership journey still enrolls the primary member through E09, but skips two unrelated workspace creations, one duplicate listing, and the secondary enrollment and CSRF request. The manager and member start at the protected routes where they are first needed. After the real DELETE returns 204, the test holds its response through a workspace switch and verifies the picker page's HTTP 200 before looking for a link. Target-session and conversation-scope assertions remain.
+- Browser-only instrumentation calls the original limiter once with its original arguments, records admitted and rejected outcomes by run-local actor and route template, and re-raises the original rejection. Counts are collected at the limiter boundary. No identities, credentials, concrete route IDs or query strings are emitted. The aggregate totals are retained. A disposable HTTP check verified two actors, the shared public bucket, 60 admitted checks plus two actual 429s for one actor, and a separate successful request for the other. It also verified that fixtures grant the intended scopes and that tested secrets and identifiers were absent from output.
+- The explicit setup removals save five administrator requests before associated scope reads and invalidations. Exact headroom remains unmeasured because run #15 provided aggregate totals, a new browser execution has not run, and focus transitions can add queries. Remaining post-switch checks mostly run under the removed member or directly inspect the disposable database. Preserve the eight-case structure for this checkpoint. Consider a separate approval for additional isolation if hosted actor totals show inadequate margin.
+- `scripts/verify.py` exited 0. **130 Pytest** passed in **107.40 s**, **149 Vitest** passed in **17.13 s**, and the production build took **9.90 s**. Dependency checks, Ruff, OpenAPI, generated types, ESLint and TypeScript passed. Playwright discovery reported eight cases and one match for each workspace batch. Static review confirmed 18 planned Axe scans and the E01–E15 assertions. Production and auth sources, dependency locks and the workflow are unchanged.
+- Services-only and controlled exit 0 and 7 runs verified native API and Vite readiness, tracked process exit, and exact database and temporary-directory removal. Both controlled runs emitted one redacted first-429 line for the expected actor. Follow-up found zero disposable databases. Hosted browser acceptance and native Edge checks remain pending.
+- The pre-dispatch locator check on `508f3bd` reproduced two exact `Manager` text matches in a synthetic row using the installed Playwright selector engine. After the one-line correction, the same diagnostic matched one role badge with exact text `Manager`. Targeted TypeScript, ESLint, Playwright discovery and `git diff --check` passed. Discovery listed eight cases and source review confirmed 18 planned Axe scans and unchanged E01–E15 assertions. Full regression and browser execution remain pending for the next hosted run, with manual Edge acceptance still outstanding.
+
+### P2.5.6 hosted run #16
+
+Manual run #16, attempt 1, passed on `feat/phase-2-browser-verification`. Checkout printed the full SHA `63cc058df98cb318f153bb6b56ce92307458b3ca`. GitHub recorded **4 min 5 s** overall and **3 min 9 s** for `verify`. The authenticated log archive contained 16 entries and 2,211 lines, including repeated job and step output. [Run #16](https://github.com/shivangi1713/AnchorKB/actions/runs/48599982024) · [Verify job](https://github.com/shivangi1713/AnchorKB/actions/runs/48599982024/job/149343205110) · [Draft PR #16](https://github.com/shivangi1713/AnchorKB/pull/16)
+
+| Check | Observed result |
+| --- | --- |
+| Runner and dependencies | Ubuntu 24.04.5 on the standard runner. Python 3.11.9 and hash-locked wheel installation passed, including Argon2 bindings. `pip check` found no broken requirements. Node 24.23.0 and npm 11.21.3 installed 242 locked packages. The disposable Compose database reached healthy. Chromium Headless Shell 159.0.8154.6 revision 1255 and FFmpeg 1013 installed. |
+| Regressions and tooling | **130 Pytest passed** in 27.90 s. **149 Vitest passed** across 12 files in 2.85 s. Ruff lint and formatting, both API contract drift checks, ESLint, TypeScript and Vite production build passed. The build took 1.64 s. |
+| Browser acceptance | **Eight Playwright passed, zero skipped** across six serial batches with one worker. All reached disposable `001_initial`, pgvector, FastAPI and Vite readiness. The complete E01–E15 matrix passed, including duplicate-registration 409, delayed KB GET 200 with isolation, both 200 promotions and 200 demotion with the updated Manager badge and loss of admin access, self-removal 204 with session lookup 200, and held-removal 204 with a picker GET 200 and a real workspace switch. The removed member lost access to the source workspace, kept their session and destination access, and only the source conversation was deleted. |
+| Accessibility | All **18 Axe scans** completed without violations. The open workspace switcher still flagged `color-contrast` for manual review on `li:nth-child(1) > .workspace-link[attribute] > span:nth-child(1)`. The archive supplies no measured ratio. |
+| Cleanup and log safety | All six batches logged graceful API shutdown and verified tracked API, Vite and Playwright process exit and absence of their temporary directory and exact disposable database. GitHub also logged orphan-process cleanup. The archive has no independent Chromium descendant inventory. Always-run step 10 confirmed removal of the Compose container, network and volume. The archive scan found no matching local credential values or unmasked credential patterns. Four masked markers appeared and GitHub returned zero artifacts. |
+
+The four workspace batches each completed within 15 seconds, so their admitted counts fit within one 60-second limit window. The cells show admitted requests and remaining headroom out of 60. Public authentication uses a separate five-request bucket. Actor labels are local to a batch.
+
+| Workspace batch | `signed-in-2` used / left | `signed-in-3` used / left | `signed-in-4` used / left | HTTP 429 |
+| --- | ---: | ---: | ---: | ---: |
+| Switching and rename | 42 / 18 | 25 / 35 | 7 / 53 | 0 |
+| Membership administration | 49 / 11 | 11 / 49 | 11 / 49 | 0 |
+| Knowledge-base mutations | 45 / 15 | 14 / 46 | 10 / 50 | 0 |
+| Scoped pagination and delayed reads | 48 / 12 | 2 / 58 | 2 / 58 | 0 |
+
+Public authentication admitted 3 of 5 in each workspace batch and 5 of 5 in each auth batch. The signed-in counts in the two auth batches were 8, and 2 plus 1, respectively. All six batches emitted actor and route-family diagnostics with no 429 or limiter error counts. No account IDs, concrete paths or query values appeared in those diagnostics.
+
+| Run | Playwright pass / fail / skip | Axe without violations / failed / unreached | Main browser result |
+| --- | --- | --- | --- |
+| [#13](#p256-hosted-run-13) | 5 / 3 / 0 | 14 / 1 / 3 | Duplicate registration timeout, membership accessible-name mismatch and delayed KB GET 429. |
+| [#14](#p256-hosted-run-14) | 6 / 2 / 0 | 16 / 0 / 2 | Duplicate 409, membership Axe and KB checks passed. Sign-in field mismatch and membership session lookup 429 remained. |
+| [#15](#p256-hosted-run-15) | 6 / 2 / 0 | 18 / 0 / 0 | Full auth passed. Second promotion sent no observed PATCH and the held-removal picker GET returned 429. |
+| #16 | 8 / 0 / 0 | 18 / 0 / 0 | Both membership journeys passed through session and conversation-preservation assertions. No browser 429. |
+
+Hosted automated acceptance passed. With the local PostgreSQL container healthy, Windows reported 541 MiB and then 468 MiB free of 7,933 MiB on 2026-12-10. Manual native Edge acceptance at 320, 390 and 1280 px remains blocked by the 2 GiB gate. Keep PR #16 in draft until the manual checks pass. No local browser was launched for this review. [Manual checklist](BROWSER_VERIFICATION.md#run-targeted-manual-checks-in-native-edge-when-memory-is-sufficient)
+
+On 2026-12-11 the owner reported starting the manual launcher above the gate and exercising the workspace, knowledge-base and switcher UI. No individual accessibility outcomes or contrast readings were supplied. Read-only checks confirmed the marked disposable database, temporary directory and launcher processes were still present. Development database `anchorkb` remained at revision `001_initial` with pgvector `0.8.7`, zero rows in the checked account, workspace and ingestion tables, and the existing `anchorkb_postgres-data` volume. Available memory during the active session was 1,080 MiB and then 925 MiB. Final cleanup verification is pending normal launcher exit.
+
+## 2026-12-11 audit and switcher follow-up
+
+GitHub's public API independently confirmed that PR #16 is the only open PR and remains in draft, the other 15 PRs are merged, and the non-PR issues list is empty. The live branch references match local `main` at `834153c` and feature HEAD at `63cc058`. Run #16 succeeded on the full SHA, with successful regression, browser acceptance and runner disposal steps. The unauthenticated log archive returned HTTP 403. Detailed counts and the Axe manual review target remain evidence from the previously retrieved log. [Draft PR #16](https://github.com/shivangi1713/AnchorKB/pull/16) · [Run #16](https://github.com/shivangi1713/AnchorKB/actions/runs/48599982024)
+
+The P2.5.6 follow-up on the existing feature branch moves focus to the named switcher region before replacing the pagination controls. The first workspace link becomes the next Tab stop after the list loads. Workspace links use explicit opaque foreground and background colors from the existing palette. The browser assertions measure computed title contrast in resting, hovered and keyboard-focused states at 320, 390 and 1280 px. They also check visible keyboard focus, Escape focus restoration, and return to the list after keyboard pagination.
+
+| Executed check | Outcome |
+| --- | --- |
+| Project Python 3.11.9, `python -m pip check`, `ruff check backend scripts`, `ruff format --check backend scripts` | Passed. No broken requirements, 33 Python files formatted. `pip check` verifies compatibility of installed requirements. The Python vulnerability audit remains pending. |
+| `python export_openapi.py --check` and `python -m pytest -q -ra --tb=short` in `backend` | Snapshot matches. **130 passed in 63.43 s**, zero skips, including disposable PostgreSQL migration, authorization, race and rollback cases. |
+| Bundled npm `run api:check`, `run lint`, `run typecheck`, `run test`, `run build` in `frontend` | All passed. **149 Vitest tests across 12 files** in 9.10 s. Vite build passed in 4.20 s. Checks reused the installed dependency tree while the manual Vite session was active. |
+| Bundled npm `audit --json` | Exit 0, zero advisories reported for the frontend dependency graph. |
+| `node node_modules/playwright/cli.js test --list` in `frontend` | Initial invocation exited 1 because the Playwright configuration requires the launcher environment. Repeated with a loopback placeholder origin and a temporary output path for discovery only. **Eight cases across three files** discovered. |
+| Switcher palette calculation | Source colors give **16.27:1** for ink on white and **14.95:1** for ink on soft blue. Rendered ratios and focus visibility require browser evidence. [WCAG contrast guidance](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) |
+| Active Vite root and proxied `/api/v1/health/ready` | Both returned HTTP 200. Read-only PostgreSQL inspection found one marked disposable database. The development database was on `001_initial` with pgvector `0.8.7` and zero rows in the checked user, workspace, knowledge-base, document, job and chunk tables. |
+| Local browser execution and manual launcher cleanup | Pending. Available Windows memory ranged from about 665 to 1,570 MiB during checks against the 2 GiB browser-launch threshold. The manual launcher, API, Vite, marked database and temporary directory were active. The Edge walkthrough, measured ratios, and post-exit cleanup remain open. |
+
+## 2026-12-11 Phase 2 closeout checks
+
+### Python dependency audit
+
+Ran PyPA `pip-audit` 2.10.1 via `uvx` on the project Python 3.11.9 interpreter. The scanner used an isolated tool environment and the PyPI advisory service. Both hash-pinned lockfiles were audited directly with strict collection and dependency resolution disabled. [PyPA pip-audit](https://github.com/pypa/pip-audit)
+
+```powershell
+$auditPython = (Resolve-Path -LiteralPath '.venv/Scripts/python.exe').Path
+foreach ($lock in @('backend/requirements.txt', 'backend/requirements-dev.txt')) {
+    uvx --python $auditPython --from 'pip-audit==2.10.1' pip-audit -r $lock --require-hashes --no-deps --disable-pip --strict --progress-spinner off --timeout 12 --format json --desc off
+}
+```
+
+| Lockfile | Audited | Skipped | Known vulnerability findings | Exit |
+| --- | ---: | ---: | ---: | ---: |
+| `backend/requirements.txt` | 28 | 0 | 0 | 0 |
+| `backend/requirements-dev.txt` | 41 | 0 | 0 | 0 |
+
+### Manual session, database and browser readiness
+
+At intake, the manual launcher and its API and Vite children were live. The same marked disposable database and browser temporary directory were present. The development database was queried in read-only transactions. Its identity was `anchorkb` (OID `16384`), its revision was `001_initial`, and pgvector was `0.8.7`. All 14 application tables contained zero rows. The PostgreSQL container was healthy and mounted `anchorkb_postgres-data`.
+
+The existing external cache contains Chromium Headless Shell revision 1255 and FFmpeg 1013. Available physical memory ranged from about 893 to 1,570 MiB, below the 2 GiB gate. At the last check, the same three processes, marked database and temporary directory were still present. The development database identity, revision, pgvector version and empty application tables matched the intake check. The updated Playwright run, the owner's per-viewport Edge results, and post-exit fixture cleanup are pending.
+
+### Change scope and Git status
+
+The local index was empty, with eight tracked working-tree paths and no untracked paths. `git diff --check` passed, and the added lines contained no matches for configured local secret values. The three frontend files are scoped to switcher focus and contrast acceptance. The README and project evidence updates describe the Phase 2 checkpoint. The existing Phase 3 and later roadmap section of `docs/IMPLEMENTATION_PLAN.md` is a separate hunk to leave outside the PR #16 checkpoint. GitHub confirmed PR #16 is open in draft with feature head `63cc058` and base `834153c`. Updated hosted acceptance requires a user-approved checkpoint, push and dispatch. [Draft PR #16](https://github.com/shivangi1713/AnchorKB/pull/16)
+
+### Switcher retry follow-up and fresh verification
+
+Source review found a second focus loss when the switcher replaces **Retry** with its loading state. Retry now moves focus to **Available workspaces** before starting the fetch, using the same focus target as pagination. The existing E05–E07 case now simulates one list HTTP 503, invokes Retry from the keyboard, and expects a real GET 200 and focus on the switcher region after the list returns. The eight-case and 18-scan matrix is retained.
+
+| Executed check | Outcome |
+| --- | --- |
+| `scripts/verify_browser.py --services-only` using the project virtual environment | Exit 0. Fresh disposable `001_initial`, pgvector, FastAPI, Vite and proxied readiness passed. `Cleanup verified` confirmed the smoke run's tracked processes, temporary directory and exact disposable database had been removed. |
+| `pip check`, Ruff lint and format checks, OpenAPI snapshot check and `pytest -q -ra --tb=short` | Passed. **130 Pytest tests in 74.02 s**, zero skips. Includes disposable migration, authorization, isolation, concurrency and rollback coverage. |
+| Bundled npm `run api:check`, `run lint`, `run typecheck`, `run test`, `run build`, and `audit --json` | Passed. **149 Vitest tests across 12 files in 12.24 s**, production build in **6.23 s**, and zero known npm vulnerabilities. Checks reused the installed dependencies while the original manual launcher was active. The audited Python lockfiles have no working-tree changes. |
+| Playwright discovery, then `scripts/verify_browser.py` with the pinned external cache | Discovery listed **eight cases in three files**. The launcher measured **1,090 MiB** available, exited 1 at the 2 GiB guard, and started no browser batch. The contrast, pagination and retry assertions remain pending. |
+| Existing manual session | The loopback readiness endpoint returned HTTP 200. The three tracked processes, original marked disposable database and original temporary directory were still present. Computer Use inventory returned no open Edge window. Read-only development database checks still showed the same identity and revision, pgvector `0.8.7`, and zero rows across all 14 application tables. |
+
+### Provisional checkpoint preflight
+
+The public repository's `AnchorKB checks` workflow is active and supports manual dispatch from the default branch. The feature branch workflow runs the regression and the eight browser cases with a single pinned Chromium worker and disposes of the runner fixture. The follow-up's responsive, keyboard, retry, pagination, Escape, focus indicator and rendered contrast assertions are in that matrix. Source review establishes coverage. The approved checkpoint still needs an updated hosted run and targeted native Edge and Narrator evidence. [Coverage and dispatch procedure](BROWSER_VERIFICATION.md#coverage-of-the-switcher-follow-up)
+
+Read-only memory inspection found 831 and 951 MiB available. The three processes in the original manual launcher used about 49 MiB of combined working set. PostgreSQL was healthy and reported about 82 MiB of container memory usage. Closing the manual session normally after collecting results remains part of acceptance. The measured launcher memory is too small to account for the gap to 2 GiB. No essential service was stopped, and no memory or database setting was changed. Use the hosted runner for automated acceptance when local memory remains below the guard.
+
+### Provisional checkpoint resume
+
+Verified local commit `9805d357a34bdddaa9018f2182fc2c415d76fdc3` on `feat/phase-2-browser-verification`. It modifies eight Phase 2 paths and excludes the unstaged Phase 3 roadmap hunk. GitHub reported draft PR #16 and the latest completed run #16 on `63cc058`. The new commit awaits push approval and a separate approved hosted dispatch. Playwright discovery on the committed source succeeded with eight cases across three files.
+
+The original manual fixture and its temporary directory were present, and its PowerShell launcher was still active. The Vite root, proxied liveness and proxied readiness returned HTTP 200. Read-only database inspection matched development identity `16384`, revision `001_initial`, pgvector `0.8.7` and zero rows across all 14 application tables. Windows reported 675 MiB and then 842 MiB available against the 2 GiB guard. Browser execution, the native Edge and Narrator results, and normal shutdown of the original launcher remain pending.
+
+### Phase 2 checkpoint push
+
+After owner approval, pushed the exact commit `9805d357a34bdddaa9018f2182fc2c415d76fdc3` to `refs/heads/feat/phase-2-browser-verification` on `origin`. Git reported a fast-forward from `63cc058`. `git ls-remote` confirmed the new feature ref and `main` at `834153c`. A fresh GitHub API request confirmed draft PR #16 at `9805d35` against `834153c`. The index was empty, and the four working-tree documentation edits remained local. The public repository's `AnchorKB checks` workflow is active. The hosted run on this commit awaits separate dispatch approval. [Draft PR #16](https://github.com/shivangi1713/AnchorKB/pull/16) · [AnchorKB checks](https://github.com/shivangi1713/AnchorKB/actions/workflows/ci.yml)
+
+### P2.5.6 hosted run #17
+
+Dispatched once after explicit approval. GitHub confirmed `workflow_dispatch`, attempt 1, branch `feat/phase-2-browser-verification` and exact SHA `9805d357a34bdddaa9018f2182fc2c415d76fdc3`. Run #17 failed after 2 min 56 s. The `verify` job took 2 min 51 s. Results below come from the job metadata and authenticated log archive. [Run #17](https://github.com/shivangi1713/AnchorKB/actions/runs/48783024264) · [Verify job](https://github.com/shivangi1713/AnchorKB/actions/runs/48783024264/job/149976119385)
+
+| Check | Observed outcome |
+| --- | --- |
+| Regression and security | Locked setup, dependencies, Ruff, API contract and types, ESLint, TypeScript and Vite build passed. **130 Pytest passed** in 22.32 s and **149 Vitest passed** across 12 files. Auth, membership and knowledge-base browser cases passed. The previous vulnerability audits still apply to the same dependency locks. |
+| Browser and Axe | **Seven passed, one failed, zero skipped**. **17 scans passed** with no violations. E05–E07 timed out after 15 seconds waiting for the switcher error alert, so the switcher Axe scan, keyboard retry, contrast readings and later workspace assertions for that case were unreached. The separate pagination case passed its switcher focus and scope checks. |
+| Cleanup | All six batches emitted `Cleanup verified`, including the failure. The runner removed its own database container, network and volume in the always-run step. Extracted log sections contained no matches for configured local secret values. |
+
+### Run #17 corrective verification
+
+The failed assertion was at `frontend/e2e/workspace.spec.ts:156` on `9805d35`. Source review showed React StrictMode and TanStack Query's cancellation when the last observer unmounts. An in-memory exercise using the installed `QueryClient` and `QueryObserver` unsubscribed and resubscribed during the initial read. It reproduced a canceled request consuming a one-shot failure, a succeeding replacement read and an absent error state. Keeping the failure active made the replacement read report the error, then an explicit retry succeeded once the failure was removed. The hosted archive reports the missing alert and aggregate request counts, so it does not identify which request consumed the original interception.
+
+The updated browser fixture matches `GET /api/v1/workspaces` with offset 0 and limit 25 for response observation, holds the simulated 503 through the observed alert and removes the route in `finally` before testing keyboard Retry. It asserts both exact response statuses and retains focus, contrast and the subsequent workspace checks. Targeted ESLint, `tsc --noEmit`, eight-case Playwright discovery and `git diff --check` passed. Windows had 1,129 MiB available against the 2 GiB guard. The updated browser test remains unverified. Production code, dependency locks and the CI workflow are outside this correction.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- P2.5.6 adds an integrated Chromium and Axe verification path in the existing public-gated manual workflow. The test launcher uses isolated databases and loopback services for automated browser checks and targeted manual accessibility review. Verification is pending. [Browser verification](BROWSER_VERIFICATION.md)
 - P2.5.5 adds workspace knowledge-base listing for members and create, rename and empty-only deletion for managers and administrators. [Frontend runbook](LOCAL_FRONTEND.md#verify-knowledge-base-management)
 - P2.5.4 adds administrator-only membership listing, existing-account enrollment, role changes and removal to workspace settings. The UI refreshes permissions and clears privileged data when access changes. [Frontend runbook](LOCAL_FRONTEND.md#verify-membership-administration)
 - P2.5.3 adds a paginated workspace dashboard, a membership-verified workspace switcher and admin-only rename settings. Sign-in opens the workspace dashboard by default. [Frontend runbook](LOCAL_FRONTEND.md#verify-workspace-management)

@@ -31,7 +31,7 @@ function MemberRow({ member, disabled, confirm }: {
         if (memberRole(event.target.value)) setRole(event.target.value)
       }}><RoleOptions /></select>
       <button className="button button-secondary" type="button" disabled={disabled || role === member.role}
-        aria-label={'Review role change for ' + member.email}
+        aria-label={'Change role for ' + member.email}
         onClick={() => confirm({ kind: 'role', member, role })}>Change role</button>
       <button className="button button-secondary member-remove" type="button" disabled={disabled}
         aria-label={'Remove ' + member.email}
