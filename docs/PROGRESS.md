@@ -1,5 +1,13 @@
 # AnchorKB project progress
 
+## Active checkpoint on 2026-12-11
+
+**P2.5.6 · Awaiting browser verification.** `main` and `origin/main` match at `834153c`. Draft PR #16 tracks `feat/phase-2-browser-verification` at `63cc058`. GitHub independently confirmed run #16 succeeded on that SHA, including the browser and cleanup steps. The local follow-up keeps focus inside the open switcher during pagination and retry after a read error, and adds a contrast check at 320, 390 and 1280 px. Fresh regression passed **130 Pytest** and **149 Vitest** tests, lint, contract, type and production build checks. Playwright discovered all eight cases. The updated Windows run stopped at the memory gate with 1,090 MiB available. [Local evidence](TEST_REPORT.md#switcher-retry-follow-up-and-fresh-verification) · [Draft PR #16](https://github.com/shivangi1713/AnchorKB/pull/16)
+
+The Python and frontend dependency audits reported zero known advisories. A fresh services-only smoke verified startup and cleanup of its own disposable fixture. Read-only checks confirmed the original manual launcher, its marked database and its temporary directory are still active. The development database retained revision `001_initial`, pgvector `0.8.7`, the existing named volume and zero rows across all 14 application tables. Wait for the owner's Edge results and normal launcher exit, then check cleanup against the original fixture. The external Chromium cache already contains revision 1255. Windows remained below 2 GiB available. [Closeout evidence](TEST_REPORT.md#2026-12-11-phase-2-closeout-checks)
+
+The owner approved the provisional Phase 2 checkpoint. Scope it to the switcher fixes, browser assertions and Phase 2 documentation, including only the P2.5.6 hunk in `IMPLEMENTATION_PLAN.md`. Push and hosted dispatch require separate approval. Prepare PR #16 for merge after the manual results and updated hosted run satisfy the acceptance criteria. Phase 3 is gated by formal Phase 2 closeout. [Hosted coverage](BROWSER_VERIFICATION.md#coverage-of-the-switcher-follow-up) · [Edge checklist](BROWSER_VERIFICATION.md#accessibility-and-responsive-acceptance)
+
 ## Phase 0 — Development environment assessment and project initialization
 
 | Task | Prerequisite | Status | Exit evidence |
@@ -8,7 +16,7 @@
 | P0.2 — Select and verify the zero-cost runtime | P0.1 results | Profile selected | Project owner finalized the Windows-native profile with a database-only Compose stack. The engine and disk configuration were verified. The database container and Node upgrade have separate Phase 1 checkpoints. |
 | P0.3 — Initialize the repository | Reviewed bootstrap file list | Verified in P1.1 | The project owner initialized the local repository on `main`, committed and pushed the baseline. |
 
-## Active checkpoint on 2026-12-03
+## Phase 1 checkpoints
 
 P1.1 — Verified. The working tree was clean at intake. Root commit `1cdd235e7a7b95469aff1d8579a0cf0679e745ac` on `main` contained the nine reviewed paths and matched both the local `origin/main` and the live GitHub ref. The project owner removed the stray `-Path` file. [Verification evidence](TEST_REPORT.md)
 
@@ -52,6 +60,6 @@ P2.5.4 is complete. PR #14 merged implementation `1d6d0c9` into `main` as `8d941
 
 P2.5.5 is complete. PR #15 merged implementation `197b12e` into `main` as `834153c`. Hosted run #12 passed on the full merge in 1 minute 43 seconds with 130 Pytest and 149 Vitest tests. Native Edge separately verified scoped KB access, all three roles, empty-only deletion and delayed responses. [PR #15](https://github.com/shivangi1713/AnchorKB/pull/15) · [Hosted run #12](https://github.com/shivangi1713/AnchorKB/actions/runs/48128924694) · [Verification evidence](TEST_REPORT.md#p255-hosted-acceptance)
 
-P2.5.6 is awaiting correction and verification on `feat/phase-2-browser-verification` at `e9393e673d007d552cc55eb5ee8b8140af8daa37`. Hosted run #15 passed 130 Pytest, 149 Vitest and all 18 Axe scans with zero violations. Six of eight browser cases passed. Full authentication now passes. A second promotion produced no observed request in the workspace case, and the membership case reached the existing per-account limit after its removal API returned 204. All six batches confirmed tracked cleanup. [Run #15 evidence](TEST_REPORT.md#p256-hosted-run-15)
+P2.5.6 hosted automated acceptance passed on `feat/phase-2-browser-verification` at `63cc058df98cb318f153bb6b56ce92307458b3ca`. Run #16 passed 130 Pytest tests, 149 Vitest tests, all eight Playwright cases with zero skips and all 18 Axe scans without violations. The complete E01–E15 browser matrix passed with no browser HTTP 429 responses. All six batches confirmed tracked cleanup, and the runner removed its Compose resources. [Hosted run #16](https://github.com/shivangi1713/AnchorKB/actions/runs/48599982024) · [Test report](TEST_REPORT.md#p256-hosted-run-16)
 
-The run #15 corrections passed local regression, eight-case discovery, two-actor budget diagnostics and disposable cleanup checks. Next, review and commit on the existing branch, then verify the pushed SHA before seeking separate hosted dispatch approval. Keep PR #16 in draft. Windows Playwright remains resource-blocked at 2 GiB. Manual Edge verification at 320, 390 and 1280 px remains pending, including open-switcher contrast. P2.5.6 and Phase 2 remain open. [Corrective evidence](TEST_REPORT.md#run-15-corrective-implementation) · [Draft PR #16](https://github.com/shivangi1713/AnchorKB/pull/16)
+On 2026-12-11 the owner reported starting the manual Edge environment above the memory gate and exercising the workspace, knowledge-base and switcher UI. Viewport-level accessibility outcomes and contrast readings are pending. A read-only check found the launcher still active with its marked disposable database and temporary directory. After the session, confirm launcher cleanup and recheck the same database and directory. Keep PR #16 in draft. P2.5.6 and Phase 2 remain open. [Manual checklist](BROWSER_VERIFICATION.md#run-targeted-manual-checks-in-native-edge-when-memory-is-sufficient) · [Draft PR #16](https://github.com/shivangi1713/AnchorKB/pull/16)

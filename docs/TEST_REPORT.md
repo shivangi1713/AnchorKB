@@ -734,3 +734,100 @@ Proposed corrective checkpoint, subject to approval. Use the mounted writer UI f
 - `scripts/verify.py` exited 0. **130 Pytest** passed in **107.40 s**, **149 Vitest** passed in **17.13 s**, and the production build took **9.90 s**. Dependency checks, Ruff, OpenAPI, generated types, ESLint and TypeScript passed. Playwright discovery reported eight cases and one match for each workspace batch. Static review confirmed 18 planned Axe scans and the E01–E15 assertions. Production and auth sources, dependency locks and the workflow are unchanged.
 - Services-only and controlled exit 0 and 7 runs verified native API and Vite readiness, tracked process exit, and exact database and temporary-directory removal. Both controlled runs emitted one redacted first-429 line for the expected actor. Follow-up found zero disposable databases. Hosted browser acceptance and native Edge checks remain pending.
 - The pre-dispatch locator check on `508f3bd` reproduced two exact `Manager` text matches in a synthetic row using the installed Playwright selector engine. After the one-line correction, the same diagnostic matched one role badge with exact text `Manager`. Targeted TypeScript, ESLint, Playwright discovery and `git diff --check` passed. Discovery listed eight cases and source review confirmed 18 planned Axe scans and unchanged E01–E15 assertions. Full regression and browser execution remain pending for the next hosted run, with manual Edge acceptance still outstanding.
+
+### P2.5.6 hosted run #16
+
+Manual run #16, attempt 1, passed on `feat/phase-2-browser-verification`. Checkout printed the full SHA `63cc058df98cb318f153bb6b56ce92307458b3ca`. GitHub recorded **4 min 5 s** overall and **3 min 9 s** for `verify`. The authenticated log archive contained 16 entries and 2,211 lines, including repeated job and step output. [Run #16](https://github.com/shivangi1713/AnchorKB/actions/runs/48599982024) · [Verify job](https://github.com/shivangi1713/AnchorKB/actions/runs/48599982024/job/149343205110) · [Draft PR #16](https://github.com/shivangi1713/AnchorKB/pull/16)
+
+| Check | Observed result |
+| --- | --- |
+| Runner and dependencies | Ubuntu 24.04.5 on the standard runner. Python 3.11.9 and hash-locked wheel installation passed, including Argon2 bindings. `pip check` found no broken requirements. Node 24.23.0 and npm 11.21.3 installed 242 locked packages. The disposable Compose database reached healthy. Chromium Headless Shell 159.0.8154.6 revision 1255 and FFmpeg 1013 installed. |
+| Regressions and tooling | **130 Pytest passed** in 27.90 s. **149 Vitest passed** across 12 files in 2.85 s. Ruff lint and formatting, both API contract drift checks, ESLint, TypeScript and Vite production build passed. The build took 1.64 s. |
+| Browser acceptance | **Eight Playwright passed, zero skipped** across six serial batches with one worker. All reached disposable `001_initial`, pgvector, FastAPI and Vite readiness. The complete E01–E15 matrix passed, including duplicate-registration 409, delayed KB GET 200 with isolation, both 200 promotions and 200 demotion with the updated Manager badge and loss of admin access, self-removal 204 with session lookup 200, and held-removal 204 with a picker GET 200 and a real workspace switch. The removed member lost access to the source workspace, kept their session and destination access, and only the source conversation was deleted. |
+| Accessibility | All **18 Axe scans** completed without violations. The open workspace switcher still flagged `color-contrast` for manual review on `li:nth-child(1) > .workspace-link[attribute] > span:nth-child(1)`. The archive supplies no measured ratio. |
+| Cleanup and log safety | All six batches logged graceful API shutdown and verified tracked API, Vite and Playwright process exit and absence of their temporary directory and exact disposable database. GitHub also logged orphan-process cleanup. The archive has no independent Chromium descendant inventory. Always-run step 10 confirmed removal of the Compose container, network and volume. The archive scan found no matching local credential values or unmasked credential patterns. Four masked markers appeared and GitHub returned zero artifacts. |
+
+The four workspace batches each completed within 15 seconds, so their admitted counts fit within one 60-second limit window. The cells show admitted requests and remaining headroom out of 60. Public authentication uses a separate five-request bucket. Actor labels are local to a batch.
+
+| Workspace batch | `signed-in-2` used / left | `signed-in-3` used / left | `signed-in-4` used / left | HTTP 429 |
+| --- | ---: | ---: | ---: | ---: |
+| Switching and rename | 42 / 18 | 25 / 35 | 7 / 53 | 0 |
+| Membership administration | 49 / 11 | 11 / 49 | 11 / 49 | 0 |
+| Knowledge-base mutations | 45 / 15 | 14 / 46 | 10 / 50 | 0 |
+| Scoped pagination and delayed reads | 48 / 12 | 2 / 58 | 2 / 58 | 0 |
+
+Public authentication admitted 3 of 5 in each workspace batch and 5 of 5 in each auth batch. The signed-in counts in the two auth batches were 8, and 2 plus 1, respectively. All six batches emitted actor and route-family diagnostics with no 429 or limiter error counts. No account IDs, concrete paths or query values appeared in those diagnostics.
+
+| Run | Playwright pass / fail / skip | Axe without violations / failed / unreached | Main browser result |
+| --- | --- | --- | --- |
+| [#13](#p256-hosted-run-13) | 5 / 3 / 0 | 14 / 1 / 3 | Duplicate registration timeout, membership accessible-name mismatch and delayed KB GET 429. |
+| [#14](#p256-hosted-run-14) | 6 / 2 / 0 | 16 / 0 / 2 | Duplicate 409, membership Axe and KB checks passed. Sign-in field mismatch and membership session lookup 429 remained. |
+| [#15](#p256-hosted-run-15) | 6 / 2 / 0 | 18 / 0 / 0 | Full auth passed. Second promotion sent no observed PATCH and the held-removal picker GET returned 429. |
+| #16 | 8 / 0 / 0 | 18 / 0 / 0 | Both membership journeys passed through session and conversation-preservation assertions. No browser 429. |
+
+Hosted automated acceptance passed. With the local PostgreSQL container healthy, Windows reported 541 MiB and then 468 MiB free of 7,933 MiB on 2026-12-10. Manual native Edge acceptance at 320, 390 and 1280 px remains blocked by the 2 GiB gate. Keep PR #16 in draft until the manual checks pass. No local browser was launched for this review. [Manual checklist](BROWSER_VERIFICATION.md#run-targeted-manual-checks-in-native-edge-when-memory-is-sufficient)
+
+On 2026-12-11 the owner reported starting the manual launcher above the gate and exercising the workspace, knowledge-base and switcher UI. No individual accessibility outcomes or contrast readings were supplied. Read-only checks confirmed the marked disposable database, temporary directory and launcher processes were still present. Development database `anchorkb` remained at revision `001_initial` with pgvector `0.8.7`, zero rows in the checked account, workspace and ingestion tables, and the existing `anchorkb_postgres-data` volume. Available memory during the active session was 1,080 MiB and then 925 MiB. Final cleanup verification is pending normal launcher exit.
+
+## 2026-12-11 audit and switcher follow-up
+
+GitHub's public API independently confirmed that PR #16 is the only open PR and remains in draft, the other 15 PRs are merged, and the non-PR issues list is empty. The live branch references match local `main` at `834153c` and feature HEAD at `63cc058`. Run #16 succeeded on the full SHA, with successful regression, browser acceptance and runner disposal steps. The unauthenticated log archive returned HTTP 403. Detailed counts and the Axe manual review target remain evidence from the previously retrieved log. [Draft PR #16](https://github.com/shivangi1713/AnchorKB/pull/16) · [Run #16](https://github.com/shivangi1713/AnchorKB/actions/runs/48599982024)
+
+The P2.5.6 follow-up on the existing feature branch moves focus to the named switcher region before replacing the pagination controls. The first workspace link becomes the next Tab stop after the list loads. Workspace links use explicit opaque foreground and background colors from the existing palette. The browser assertions measure computed title contrast in resting, hovered and keyboard-focused states at 320, 390 and 1280 px. They also check visible keyboard focus, Escape focus restoration, and return to the list after keyboard pagination.
+
+| Executed check | Outcome |
+| --- | --- |
+| Project Python 3.11.9, `python -m pip check`, `ruff check backend scripts`, `ruff format --check backend scripts` | Passed. No broken requirements, 33 Python files formatted. `pip check` verifies compatibility of installed requirements. The Python vulnerability audit remains pending. |
+| `python export_openapi.py --check` and `python -m pytest -q -ra --tb=short` in `backend` | Snapshot matches. **130 passed in 63.43 s**, zero skips, including disposable PostgreSQL migration, authorization, race and rollback cases. |
+| Bundled npm `run api:check`, `run lint`, `run typecheck`, `run test`, `run build` in `frontend` | All passed. **149 Vitest tests across 12 files** in 9.10 s. Vite build passed in 4.20 s. Checks reused the installed dependency tree while the manual Vite session was active. |
+| Bundled npm `audit --json` | Exit 0, zero advisories reported for the frontend dependency graph. |
+| `node node_modules/playwright/cli.js test --list` in `frontend` | Initial invocation exited 1 because the Playwright configuration requires the launcher environment. Repeated with a loopback placeholder origin and a temporary output path for discovery only. **Eight cases across three files** discovered. |
+| Switcher palette calculation | Source colors give **16.27:1** for ink on white and **14.95:1** for ink on soft blue. Rendered ratios and focus visibility require browser evidence. [WCAG contrast guidance](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) |
+| Active Vite root and proxied `/api/v1/health/ready` | Both returned HTTP 200. Read-only PostgreSQL inspection found one marked disposable database. The development database was on `001_initial` with pgvector `0.8.7` and zero rows in the checked user, workspace, knowledge-base, document, job and chunk tables. |
+| Local browser execution and manual launcher cleanup | Pending. Available Windows memory ranged from about 665 to 1,570 MiB during checks against the 2 GiB browser-launch threshold. The manual launcher, API, Vite, marked database and temporary directory were active. The Edge walkthrough, measured ratios, and post-exit cleanup remain open. |
+
+## 2026-12-11 Phase 2 closeout checks
+
+### Python dependency audit
+
+Ran PyPA `pip-audit` 2.10.1 via `uvx` on the project Python 3.11.9 interpreter. The scanner used an isolated tool environment and the PyPI advisory service. Both hash-pinned lockfiles were audited directly with strict collection and dependency resolution disabled. [PyPA pip-audit](https://github.com/pypa/pip-audit)
+
+```powershell
+$auditPython = (Resolve-Path -LiteralPath '.venv/Scripts/python.exe').Path
+foreach ($lock in @('backend/requirements.txt', 'backend/requirements-dev.txt')) {
+    uvx --python $auditPython --from 'pip-audit==2.10.1' pip-audit -r $lock --require-hashes --no-deps --disable-pip --strict --progress-spinner off --timeout 12 --format json --desc off
+}
+```
+
+| Lockfile | Audited | Skipped | Known vulnerability findings | Exit |
+| --- | ---: | ---: | ---: | ---: |
+| `backend/requirements.txt` | 28 | 0 | 0 | 0 |
+| `backend/requirements-dev.txt` | 41 | 0 | 0 | 0 |
+
+### Manual session, database and browser readiness
+
+At intake, the manual launcher and its API and Vite children were live. The same marked disposable database and browser temporary directory were present. The development database was queried in read-only transactions. Its identity was `anchorkb` (OID `16384`), its revision was `001_initial`, and pgvector was `0.8.7`. All 14 application tables contained zero rows. The PostgreSQL container was healthy and mounted `anchorkb_postgres-data`.
+
+The existing external cache contains Chromium Headless Shell revision 1255 and FFmpeg 1013. Available physical memory ranged from about 893 to 1,570 MiB, below the 2 GiB gate. At the last check, the same three processes, marked database and temporary directory were still present. The development database identity, revision, pgvector version and empty application tables matched the intake check. The updated Playwright run, the owner's per-viewport Edge results, and post-exit fixture cleanup are pending.
+
+### Change scope and Git status
+
+The local index was empty, with eight tracked working-tree paths and no untracked paths. `git diff --check` passed, and the added lines contained no matches for configured local secret values. The three frontend files are scoped to switcher focus and contrast acceptance. The README and project evidence updates describe the Phase 2 checkpoint. The existing Phase 3 and later roadmap section of `docs/IMPLEMENTATION_PLAN.md` is a separate hunk to leave outside the PR #16 checkpoint. GitHub confirmed PR #16 is open in draft with feature head `63cc058` and base `834153c`. Updated hosted acceptance requires a user-approved checkpoint, push and dispatch. [Draft PR #16](https://github.com/shivangi1713/AnchorKB/pull/16)
+
+### Switcher retry follow-up and fresh verification
+
+Source review found a second focus loss when the switcher replaces **Retry** with its loading state. Retry now moves focus to **Available workspaces** before starting the fetch, using the same focus target as pagination. The existing E05–E07 case now simulates one list HTTP 503, invokes Retry from the keyboard, and expects a real GET 200 and focus on the switcher region after the list returns. The eight-case and 18-scan matrix is retained.
+
+| Executed check | Outcome |
+| --- | --- |
+| `scripts/verify_browser.py --services-only` using the project virtual environment | Exit 0. Fresh disposable `001_initial`, pgvector, FastAPI, Vite and proxied readiness passed. `Cleanup verified` confirmed the smoke run's tracked processes, temporary directory and exact disposable database had been removed. |
+| `pip check`, Ruff lint and format checks, OpenAPI snapshot check and `pytest -q -ra --tb=short` | Passed. **130 Pytest tests in 74.02 s**, zero skips. Includes disposable migration, authorization, isolation, concurrency and rollback coverage. |
+| Bundled npm `run api:check`, `run lint`, `run typecheck`, `run test`, `run build`, and `audit --json` | Passed. **149 Vitest tests across 12 files in 12.24 s**, production build in **6.23 s**, and zero known npm vulnerabilities. Checks reused the installed dependencies while the original manual launcher was active. The audited Python lockfiles have no working-tree changes. |
+| Playwright discovery, then `scripts/verify_browser.py` with the pinned external cache | Discovery listed **eight cases in three files**. The launcher measured **1,090 MiB** available, exited 1 at the 2 GiB guard, and started no browser batch. The contrast, pagination and retry assertions remain pending. |
+| Existing manual session | The loopback readiness endpoint returned HTTP 200. The three tracked processes, original marked disposable database and original temporary directory were still present. Computer Use inventory returned no open Edge window. Read-only development database checks still showed the same identity and revision, pgvector `0.8.7`, and zero rows across all 14 application tables. |
+
+### Provisional checkpoint preflight
+
+The public repository's `AnchorKB checks` workflow is active and supports manual dispatch from the default branch. The feature branch workflow runs the regression and the eight browser cases with a single pinned Chromium worker and disposes of the runner fixture. The follow-up's responsive, keyboard, retry, pagination, Escape, focus indicator and rendered contrast assertions are in that matrix. Source review establishes coverage. The approved checkpoint still needs an updated hosted run and targeted native Edge and Narrator evidence. [Coverage and dispatch procedure](BROWSER_VERIFICATION.md#coverage-of-the-switcher-follow-up)
+
+Read-only memory inspection found 831 and 951 MiB available. The three processes in the original manual launcher used about 49 MiB of combined working set. PostgreSQL was healthy and reported about 82 MiB of container memory usage. Closing the manual session normally after collecting results remains part of acceptance. The measured launcher memory is too small to account for the gap to 2 GiB. No essential service was stopped, and no memory or database setting was changed. Use the hosted runner for automated acceptance when local memory remains below the guard.

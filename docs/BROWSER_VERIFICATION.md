@@ -20,13 +20,33 @@ gh run list --repo shivangi1713/AnchorKB --workflow ci.yml --branch feat/phase-2
 
 If **Run workflow** or the branch is unavailable, check write access, Actions policy, the pushed branch and the default branch copy of `ci.yml`. If the job is skipped, recheck repository visibility and pause hosted verification. Investigate install, readiness, test or teardown failures from the first failing step before authorizing another run. A successful run of the `main` workflow without a browser stage cannot supply P2.5.6 evidence.
 
+### Coverage of the switcher follow-up
+
+| Check | Hosted assertion |
+| --- | --- |
+| Responsive layout and keyboard focus | E05–E07 checks the open switcher at 320, 390 and 1280 px for page-wide overflow, Tab order and a visible CSS focus outline. The auth, membership and knowledge-base cases cover representative narrow forms and dialogs. |
+| Error recovery and pagination | E05–E07 injects one list HTTP 503 and requires a keyboard retry to produce a real HTTP 200 while focus stays in the switcher. The pagination case requires focus on the switcher after keyboard paging and on its first link after the next Tab. |
+| Escape and contrast | E05–E07 requires Escape to close the switcher and restore focus to its trigger. It logs the rendered title contrast at each width in resting, hover and keyboard-focus states and requires at least 4.5:1. |
+
+The follow-up needs a successful workflow run on the pushed provisional commit. Use those results for repeatable Chromium checks. The targeted native Edge review remains the acceptance check for keyboard operation and focus as seen by the user, rendered accessibility in Edge and Windows Narrator announcements. [Playwright accessibility testing](https://playwright.dev/docs/accessibility-testing)
+
+## Run the updated Playwright suite on Windows
+
+When the manual session has finished and Windows has at least 2 GiB free with PostgreSQL healthy, run the full suite using the existing browser cache. The launcher rechecks available physical memory, runs the six batches serially and verifies fixture cleanup after each batch. Record test and scan counts, the three widths' contrast ratios and any failed checks. The feature SHA still needs hosted acceptance for PR #16.
+
+```powershell
+Set-Location -LiteralPath 'D:\resume_project\AnchorKB'
+$env:PLAYWRIGHT_BROWSERS_PATH = 'D:\AnchorKB-test-tools\playwright-browsers'
+& .\.venv\Scripts\python.exe scripts/verify_browser.py
+```
+
 ## Run targeted manual checks in native Edge when memory is sufficient
 
 Use the existing PostgreSQL container and virtual environment. Recheck available memory with PostgreSQL healthy. Leave the manual check pending below 2 GiB. The manual launcher starts the loopback services against a marked database and prints the exact URL for Edge. It leaves the services running while you work and cleans up when you press Enter.
 
 ```powershell
 Set-Location -LiteralPath 'D:\resume_project\AnchorKB'
-docker inspect anchorkb-db-1 --format '{{.State.Status}} {{.State.Health.Status}} {{range .Mounts}}{{.Name}} {{end}}'
+docker inspect anchorkb-db-1 --format '{{.State.Status}} {{.State.Health.Status}} {{range .Mounts}}{{if eq .Type "volume"}}{{.Name}} {{end}}{{end}}'
 $os = Get-CimInstance Win32_OperatingSystem
 [math]::Round($os.FreePhysicalMemory / 1MB, 2)
 ```
@@ -68,4 +88,9 @@ The automated matrix exercises 1280 px and targeted 320 and 390 px paths. Axe ch
 3. In an administrator workspace, open the switcher with the keyboard. Use Escape to close it and confirm focus returns to the button. Check long names, stacked member rows, labels and reachable controls without page-wide horizontal scrolling.
 4. Open a membership or knowledge-base dialog. Verify initial focus, containment, Escape dismissal, focus restoration, readable copy, and the text and position of error and status announcements. Check text and focus ring contrast using DevTools on representative elements. At narrow widths, check control target sizes and spacing.
 
-Axe and keyboard checks provide evidence for the states inspected. Include flagged rule IDs and sanitized structural selectors when recording the Edge results. Run #13 flagged `color-contrast` on the open workspace switcher for manual review. Check the elements reported by the corrective run, including text and focus indicators at each supported width. Verify the membership action is visibly **Change role** and its accessible name includes the corresponding account for multiple rows. Full WCAG 2.2 AA conformance and assistive-technology coverage require additional assessment.
+5. Check the accessible names of the switcher, form fields, dialogs and membership row actions in the Edge Accessibility pane. Exercise one validation error and one status update. Use Windows Narrator briefly to confirm announcements, then close it before continuing to the next viewport.
+6. Run #16 flagged `color-contrast` for `li:nth-child(1) > .workspace-link[attribute] > span:nth-child(1)` in the open switcher. At each width, inspect the first workspace title in Edge DevTools and measure its text against the rendered background in default, hover and keyboard-focus states. Use the Color Picker contrast ratio or calculate it from the effective colors if the tool cannot derive a ratio. Record the foreground, background, lowest ratio, and whether normal text meets **4.5:1**. Check the focus indicator separately for visibility. [Edge contrast measurement](https://learn.microsoft.com/en-us/microsoft-edge/devtools/accessibility/color-picker) · [WCAG text contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)
+
+The follow-up Playwright workspace case measures rendered contrast in those three states, checks Escape and verifies that a keyboard retry after a simulated read failure keeps focus in **Available workspaces** and completes a real successful read. The pagination case checks that pressing Enter on **Next** moves focus to **Available workspaces** while the new page loads, then Tab reaches its first workspace link. Use the hosted fixture for repeatable error and pagination coverage. Perform the same pagination check in Edge if the synthetic workspace list has more than 25 items.
+
+Run one viewport at a time in a single Edge tab. Verify the membership action is visibly **Change role** and its accessible name includes the corresponding account for multiple rows. Record only synthetic evidence. Automated checks cover the inspected states and rules. Full WCAG 2.2 AA conformance and broader assistive-technology coverage require additional assessment. [Hosted run #16 evidence](TEST_REPORT.md#p256-hosted-run-16)

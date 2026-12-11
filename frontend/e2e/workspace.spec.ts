@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import type { Browser, BrowserContext, Page } from '@playwright/test'
+import type { Browser, BrowserContext, Locator, Page } from '@playwright/test'
 import { accessibility, admin, csrfWrite, fixture, holdResponse, keyboardFocus, login, manager, member, me, noHorizontalScroll, noPersistentSecrets, observe, origin, password, workspaces } from './support'
 
 const primary = 'Northstar Operations'
@@ -28,6 +28,24 @@ async function switchToPrimary(page: Page, name = primary) {
 async function switchToPrimarySettings(page: Page, name = primary) {
   await switchToPrimary(page, name)
   await workspaceTab(page, 'Settings').click()
+}
+
+async function workspaceTitleContrast(link: Locator): Promise<number> {
+  return link.evaluate(element => {
+    const title = element.querySelector('span')!
+    const luminance = (color: string) => {
+      const rgb = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(color)
+      if (!rgb) throw new Error(`Expected an opaque sRGB color, received ${color}`)
+      const [r, g, b] = rgb.slice(1).map(channel => {
+        const value = Number(channel) / 255
+        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const text = luminance(getComputedStyle(title).color)
+    const background = luminance(getComputedStyle(element).backgroundColor)
+    return (Math.max(text, background) + 0.05) / (Math.min(text, background) + 0.05)
+  })
 }
 
 async function enroll(page: Page, id: string, email: string, role: string, status = 201) {
@@ -130,10 +148,40 @@ test('E05–E07 workspace switching, delayed rename and external membership chan
     await switchToPrimary(page)
     await expect(page.getByRole('heading', { name: primary })).toBeVisible()
     await accessibility(page, 'workspace dashboard')
-    await page.getByRole('button', { name: 'Switch workspace' }).click()
-    await expect(page.getByRole('link', { name: new RegExp(secondary) })).toBeVisible()
+    const switcher = page.getByRole('button', { name: 'Switch workspace' })
+    const panel = page.getByRole('region', { name: 'Available workspaces' })
+    await page.route(url => url.pathname === workspaces && url.searchParams.get('limit') === '25',
+      route => route.fulfill({ status: 503 }), { times: 1 })
+    await switcher.click()
+    await expect(panel.getByRole('alert')).toContainText('Workspaces could not be loaded.')
+    const retry = panel.getByRole('button', { name: 'Retry' })
+    expect((await observe(page, 'GET', workspaces, () => retry.press('Enter'))).status()).toBe(200)
+    const destination = panel.getByRole('link', { name: new RegExp(secondary) })
+    await expect(destination).toBeVisible()
+    await expect(panel).toBeFocused()
     await accessibility(page, 'workspace switcher')
-    await page.getByRole('link', { name: new RegExp(secondary) }).click()
+    const firstLink = panel.getByRole('link').first()
+    for (const width of [320, 390, 1280]) {
+      await page.setViewportSize({ width, height: 800 })
+      await noHorizontalScroll(page)
+      await switcher.hover()
+      await switcher.focus()
+      const resting = await workspaceTitleContrast(firstLink)
+      await firstLink.hover()
+      const hover = await workspaceTitleContrast(firstLink)
+      await switcher.hover()
+      await page.keyboard.press('Tab')
+      await expect(firstLink).toBeFocused()
+      await keyboardFocus(page)
+      const focus = await workspaceTitleContrast(firstLink)
+      expect(Math.min(resting, hover, focus), `Workspace title contrast at ${width}px`).toBeGreaterThanOrEqual(4.5)
+      console.log(`Workspace title contrast at ${width}px (rest, hover, focus): ${[resting, hover, focus].map(ratio => ratio.toFixed(2)).join(', ')}`)
+    }
+    await page.keyboard.press('Escape')
+    await expect(panel).toBeHidden()
+    await expect(switcher).toBeFocused()
+    await switcher.click()
+    await destination.click()
     await expect(page).toHaveURL(origin + b)
 
     await switchToPrimarySettings(page)
@@ -388,8 +436,15 @@ test('E05 E08 E12 E15 verify delayed read isolation, scope, totals and paginatio
       await page.getByRole('link', { name: 'Knowledge bases' }).click()
       expect(await readGate.start).toBe(200)
       await page.getByRole('button', { name: 'Switch workspace' }).click()
-      await page.getByRole('navigation', { name: 'Workspace pages' }).getByRole('button', { name: 'Next', exact: true }).click()
-      await page.getByRole('link', { name: new RegExp(secondary) }).click()
+      const panel = page.getByRole('region', { name: 'Available workspaces' })
+      const pages = panel.getByRole('navigation', { name: 'Workspace pages' })
+      const next = pages.getByRole('button', { name: 'Next', exact: true })
+      await next.press('Enter')
+      await expect(pages.getByRole('status')).toContainText('26–28 of 28')
+      await expect(panel).toBeFocused()
+      await page.keyboard.press('Tab')
+      await expect(panel.getByRole('link').first()).toBeFocused()
+      await panel.getByRole('link', { name: new RegExp(secondary) }).click()
       await page.getByRole('link', { name: 'Knowledge bases' }).click()
       await expect(page).toHaveURL(origin + b + '/kbs')
       await expect(page.getByText('Separate paging catalog', { exact: true })).toBeVisible()
